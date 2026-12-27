@@ -1,0 +1,42 @@
+#loungeBar.journal{width:min(33%,294px);padding:14px 15px 12px;background:linear-gradient(155deg,#2a2941f9,#10182dfc 58%);border-color:#cfb99e6e}
+#loungeBar .journalTop{justify-content:space-between;border-bottom:1px solid #ffffff1c;padding-bottom:10px}
+#loungeBar .journalTop h2{color:#ffe4bc;font-size:16px;letter-spacing:1px}
+.journalTop span{color:#e2cba9;min-width:47px;text-align:right;font-size:12px;font-variant-numeric:tabular-nums}
+.journal .link{padding:3px 0;margin:0}
+.catIdentity,.nameEditor{display:flex;align-items:center;gap:10px;min-height:32px;margin-top:9px}
+.catIdentity strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:19px}
+#catNameInput{flex:1;min-width:0;outline:1px solid var(--teal);background:#081528;color:white;border:0;padding:5px 7px;border-radius:6px;font:14px -apple-system,sans-serif;user-select:text;-webkit-user-select:text}
+.catCount{color:#b8c7dc;font-size:12px}
+.catCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px 9px;margin:14px 0}
+.memoryCard{display:grid;justify-content:stretch;gap:6px;min-width:0;overflow:hidden;padding:5px 5px 7px;border-radius:6px;background:#dbdfed;color:#213047;box-shadow:0 3px 6px #01041252}
+.memoryCard:hover{background:#fff6e8}
+.memoryCard.playing{background:#ffdfaa;box-shadow:0 0 0 2px #ffa664,0 3px 10px #0006}
+.memoryCard strong{font-size:12px;font-weight:650;white-space:nowrap}
+.memoryCard canvas,.lockedPrint{width:100%;height:auto;aspect-ratio:226/134;border-radius:3px;display:block;image-rendering:pixelated}
+.memoryCard.locked{opacity:1;background:#29324a;color:#aec1db}
+.lockedPrint{display:flex;flex-direction:column;gap:4px;align-items:center;justify-content:center;background:repeating-linear-gradient(135deg,#151d31,#151d31 6px,#182238 6px,#182238 12px);font-size:11px;color:#c7dbec}
+#loungeBar .journalNote{color:#ffdfb8;font-size:13px;margin-bottom:10px;line-height:1.5}
+.journalEnd{font-size:12px;color:#acbfd7;border-top:1px solid var(--line);padding-top:10px}
+@media(max-width:850px),(max-height:620px){
+ #loungeBar.journal{padding:9px}
+ #loungeBar .journalTop{gap:4px;padding-bottom:5px}
+ #loungeBar .journalTop h2{font-size:14px}
+ .catIdentity,.nameEditor{margin-top:3px;min-height:25px}
+ .catIdentity strong{font-size:15px}
+ .catCards{margin:7px 0;gap:6px}
+ .memoryCard{padding:3px 3px 4px;gap:3px}
+ .memoryCard strong{font-size:11px}
+ #loungeBar .journalNote{font-size:11px;margin-bottom:4px}
+ .journalEnd{font-size:11px;padding-top:5px}
+}
+@media(max-height:530px){
+ #loungeBar.journal{width:min(33%,232px);padding:6px 9px}
+ .catCards{margin:5px 0}
+ .memoryCard canvas,.lockedPrint{height:clamp(38px,calc(50vh - 182px),58px);object-fit:cover}
+ #loungeBar.journal .tabs button{padding:4px 0}
+}
+@media(max-height:494px){
+ .journalEnd{display:none}
+ #loungeBar .restActions{margin:5px 0;gap:5px}
+ #loungeBar .gardenAge{padding-top:5px}
+}

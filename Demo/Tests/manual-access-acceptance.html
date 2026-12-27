@@ -1,0 +1,38 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>手动许可隔离验收</title>
+<link rel="stylesheet" href="Web/handoff.css">
+<style>
+:root{color-scheme:dark;--muted:#aebbd4;--gold:#ffd284;--line:#414b67;--text:#edf3ff;--panel:#20283e}*{box-sizing:border-box}body{margin:0;background:#151c2d;color:var(--text);font:15px -apple-system,sans-serif}header{padding:18px 24px;background:#26304a;border-bottom:1px solid var(--line)}h1{font-size:19px;margin:0 0 8px}p{line-height:1.6}small{display:block;color:var(--muted);line-height:1.5}#panel{padding:20px 24px;max-width:900px;margin:auto}button,input,textarea{font:inherit}button{padding:9px 13px;color:var(--text);background:#35405e;border:1px solid #596784;border-radius:8px;cursor:pointer}button:disabled{opacity:.45;cursor:default}button.primary{background:#6c51ba}button.link{background:transparent}input,textarea{color:var(--text);background:#192136;border:1px solid #596784;border-radius:6px;padding:10px;max-width:100%}textarea{display:block;width:100%;margin:8px 0 14px}.spacer{flex:1}.flex,.fileLine{display:flex;align-items:center;gap:10px}.green{color:#9ce4b7}.gold{color:#ffd284}svg{width:27px;height:27px}#message{min-height:26px;color:#ffd284}#state{color:#b7d6ff}.staffSummary{display:flex;gap:10px;width:100%;text-align:left}.staffSummary strong,.staffSummary small{display:block}
+</style>
+<header><h1>手动交接与派工 · 隔离界面验收</h1><small>使用生产授权组件、生产交接页面和包内 Python。项目与 HOME 独立；交付记录为合成，模型投递被禁止。</small><p id="state">读取中…</p><div id="message" role="status"></div></header>
+<main id="panel"></main><div id="handoffSlip" hidden></div>
+<script src="Web/workFiles.js"></script>
+<script>
+'use strict';
+let sim=null,panel='',loungeOpen=false,selected='',people=[],plan={rooms:[]};
+const live={rows:[],book:{parcels:[]},projectAccess:[],dispatches:[],disabledSources:[],prefs:{taskSpeech:true},discussionStatus:{collaboration:{busy:false,projects:[]}}};
+const platforms={codex:{title:'Codex'},cindy:{title:'Cindy'},deepseek:{title:'DeepSeek'},antigravity:{title:'Antigravity'}};
+const bridge=window.webkit.messageHandlers.studio;
+const $=selector=>document.querySelector(selector),data=()=>live;
+const escapeText=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const roomName=()=> '新项目 · 隔离验收',short=s=>String(s).slice(-8),clock=at=>new Date(at*1000).toLocaleTimeString('zh-CN');
+const employee=id=>({id,name:'验收员工',style:0}),avatar=()=>'',icon=()=>'',portraits=()=>{},meetingBrief=()=>null,software=p=>platforms[p.source||'codex'];
+const scene={handoff(){throw Error('Acceptance cannot dispatch')}};
+function showEmpty(_icon,title,text){return '<h3>'+escapeText(title)+'</h3><p>'+escapeText(text)+'</p>'}
+function btn(action,label,key='',style='',disabled=false,aria=''){return '<button data-do="'+action+'" data-key="'+escapeText(key)+'" class="'+style+'"'+(disabled?' disabled':'')+(aria?' aria-label="'+escapeText(aria)+'"':'')+'>'+label+'</button>'}
+function toast(message){$('#message').textContent=message}
+function renderPanel(){if(panel==='handoff'){$('#panel').innerHTML=studioHandoff.body();studioHandoff.mount()}}
+window.act=(action,key)=>{if(!studioHandoff.act(action,key))toast('隔离验收未接入此入口')};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-do]');if(b&&!b.disabled)window.act(b.dataset.do,b.dataset.key||'')});
+window.acceptanceState=(studio,allowed,revision,busy,initial)=>{
+ live.projectAccess=[{studio,active:allowed}];live.discussionStatus.collaboration.busy=busy;
+ $('#state').textContent='实际项目许可：'+(allowed?'已允许':'未允许')+' · revision '+revision+(busy?' · 等待原生确认':'');
+ if(initial){
+  const source={id:'cindy:fixture-source',key:'cindy:fixture-source/fixture-turn',turn:'fixture-turn',studio,source:'cindy',state:'done',parent:'',at:Date.now()/1000};
+  live.rows=[source];people=live.rows;live.book.parcels=[{...source,read:true}];plan.rooms=[{id:studio}];
+  studioHandoff.act('filesRoom',studio);
+ }else studioHandoff.sync(true);
+};
+window.addEventListener('error',e=>toast('页面错误：'+e.message));
+</script>
+<script src="Web/codexDispatch.js"></script><script src="Web/handoff.js"></script>
+</html>

@@ -1,0 +1,6 @@
+#fileActions:has(.launchCodex){gap:5px;flex-wrap:wrap}
+#fileActions:has(.launchCodex) button{font-size:13px;white-space:nowrap;padding:9px 6px}
+#fileActions:has(.launchCodex) .secondary,#fileActions .launchCodex{width:auto;flex:1 0 auto}
+.launchCodex svg{width:14px;height:14px}
+#codexDispatch:not(:empty){font-size:12px;color:var(--gold);margin-bottom:8px}
+.dispatchPast summary{font-size:12px;color:var(--muted);cursor:pointer;margin:8px 0}

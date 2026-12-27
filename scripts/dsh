@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+base="$HOME/.local/share/neon-dsh"
+PATH="$base/node_modules/node/bin:$PATH"
+export PATH
+if [ "${1:-}" = web ] && [ -f "$base/neon.patch.yml" ]; then
+  shift
+  set -- web --patch "$base/neon.patch.yml" "$@"
+fi
+exec "$base/node_modules/node/bin/node" "$base/node_modules/@deepseek-ai/dsh/lib/bin.js" "$@"

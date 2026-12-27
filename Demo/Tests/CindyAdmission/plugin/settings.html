@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8">
+<body style="padding:12px;margin:0;font:14px system-ui">
+  <p>独立通道验收。准备只创建空白 Ask 任务与手动脚本，不发送模型问题。实际测试内容只能由当前运行的本机验收进程交给官方管道。</p>
+  <button data-action="prepare">选择模型并创建空白任务</button>
+  <button data-action="prepareScript">为本次任务准备手动脚本</button>
+  <button data-action="run">运行一次管道连接</button>
+  <button data-action="inspect">刷新状态</button>
+  <button data-action="open">打开测试任务</button>
+  <button data-action="pause">暂停本次脚本</button>
+  <button data-action="enableNative">开启本次 App 原生验收</button>
+  <button data-action="disableNative">停止 App 原生验收</button>
+  <pre id="state" style="white-space:pre-wrap">等待状态</pre>
+  <script src="/settings.js"></script>
+</body>

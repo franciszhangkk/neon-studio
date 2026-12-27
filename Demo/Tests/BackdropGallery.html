@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>工作室远景对照 · 霓虹工作室</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#eff6ff;background:#091225;font:14px -apple-system,"PingFang SC",sans-serif}
+main{max-width:1350px;margin:auto;padding:22px 3vw}header,nav,section{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:16px}h1{font-size:20px;margin:0}span{color:#a7bfdb;font-size:13px}
+b{color:#70efdd;margin-right:10px}section{justify-content:space-between;margin-bottom:14px}
+button{appearance:none;font:inherit;color:#c3d4e8;background:#12223a;cursor:pointer;padding:8px 12px;border-radius:8px;border:1px solid #293f60}
+button:hover,button:focus-visible{color:white;border-color:#6eeedd}button[aria-pressed=true]{color:#79ffe0;background:#113c43;border-color:#3c958d}
+#floors button[aria-pressed=true]{color:#ffdfa2;background:#3d2e28;border-color:#a77c49}
+img{width:100%;height:auto;display:block;max-height:calc(100vh - 156px);object-fit:contain}
+footer{color:#98b1ce;font-size:12px;text-align:center;padding-top:10px}
+@media(max-width:1020px){section{gap:12px}nav{gap:5px}button{padding:6px;font-size:13px}img{max-height:none}}
+</style>
+<main>
+<header><h1><b>霓虹工作室</b>远景对照</h1><span>模拟存档 · 黄昏 · 晴空</span></header>
+<section><nav aria-label="切换远景" id="scenes"></nav><nav aria-label="切换楼层" id="floors"></nav></section>
+<a id="original" aria-label="查看原图"><img alt="" id="shot" width="1280" height="950"></a>
+<footer>← → 切换远景　·　↑ ↓ 切换楼层　·　点击图片查看原图</footer>
+</main>
+<script>
+const {ids,rooms,names,floorLabels}=/*CATALOG*/{};
+const get=id=>document.getElementById(id);
+let scene=Math.min(1,ids.length-1),floor=0;
+function group(id,labels,select){
+  return labels.map((label,i)=>{
+    const b=document.createElement('button');
+    b.textContent=label;b.onclick=()=>{select(i);show()};
+    get(id).append(b);return b
+  })
+}
+const scenes=group('scenes',names,i=>scene=i),floors=group('floors',floorLabels,i=>floor=i);
+function show(){
+  scenes.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===scene)));
+  floors.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===floor)));
+  get('shot').alt=floorLabels[floor]+' 与工作区 · '+names[scene];
+  get('original').href=get('shot').src='windowproof-'+rooms[floor]+'-'+ids[scene]+'.png'
+}
+document.addEventListener('keydown',e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey||!e.key.startsWith('Arrow'))return;
+  e.preventDefault();
+  scene=(scene+(e.key==='ArrowRight')-(e.key==='ArrowLeft')+ids.length)%ids.length;
+  floor=(floor+(e.key==='ArrowDown')-(e.key==='ArrowUp')+rooms.length)%rooms.length;
+  show()
+});
+show()
+</script>
+</html>

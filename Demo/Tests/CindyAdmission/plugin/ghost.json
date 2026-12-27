@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 3,
+  "id": "neon-admission-probe",
+  "name": "霓虹协作通道验收",
+  "description": "临时验收插件。仅经按钮创建本插件的空白 Ask 任务，以及无时间/事件触发的手动脚本。脚本将官方管道移交给本机验收进程；插件不发送模型问题。与正式霓虹工作室插件分开，测试完成后可停用。",
+  "version": "0.1.1",
+  "minCindyVersion": "0.1.197",
+  "entry": "main.js",
+  "launch": "resident",
+  "settingsHtml": "settings.html",
+  "fs": true,
+  "showTaskPreferences": true,
+  "agent": {"tasks": true, "hostTools": ["scheduler"]}
+}

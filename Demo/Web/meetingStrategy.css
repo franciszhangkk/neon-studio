@@ -1,0 +1,41 @@
+/* Meeting policy, trial and the task's assessment receipt */
+#panel .ms-entry,.ms-bar,.ms-title,.ms-buttons,.ms-chips,.ms-signals{display:flex;align-items:center;gap:8px}
+#panel .ms-entry{width:100%;padding:13px;border:1px solid #3c5577;background:#192e4c;color:#65efda;margin:9px 0 0;font-size:13px;border-radius:12px}
+#panel .ms-entry strong{color:#eff5ff;font-size:14px}
+#panel .ms-entry:hover,#panel .ms-rule:hover{background:#213a58}
+.ms-bar,.ms-title{justify-content:space-between}
+.ms-title{margin:6px 0 12px;font-size:17px}
+.ms-title small,.ms-bar small,.ms-confirm small,#panel .ms-note,.ms-muted{font-size:12px;color:#abbfda;line-height:1.6}
+.ms-sub{color:#bcd0e8;font-size:12px;margin:5px 0}
+#panel .ms-bar button:disabled{opacity:.45}
+#panel .ms-block,.ms-report,.ms-confirm{border:1px solid #364e6f;border-radius:12px;background:#14253e;overflow:hidden}
+#panel .ms-rule{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:0;text-align:left;background:transparent;color:#edf4ff;font-size:14px;line-height:1.5}
+#panel .ms-rule+.ms-rule{border-top:1px solid #30435f}
+.ms-rule small{display:block;font-weight:400;line-height:1.6;color:#aec1dc;font-size:12px}
+.ms-rule .mt-toggle{width:37px;height:20px}
+.ms-rule .mt-toggle i{width:14px;height:14px}
+.ms-fixed{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px 9px;margin:14px 0 8px;color:#d6e4fb;font-size:13px}
+.ms-grade{display:inline-grid;place-items:center;border-radius:7px;min-width:24px;height:24px;font:700 14px/1 system-ui;box-shadow:inset 0 0 0 1px #ffffff20}
+.ms-A{background:#154741;color:#71f6d5}
+.ms-B{background:#3a3262;color:#d4bdff}
+.ms-C{background:#503925;color:#ffd088}
+#panel .ms-note{margin:8px 0 12px}
+#panel .ms-example,#panel .ms-trial,.ms-report,.ms-confirm{padding:12px;font-size:13px;color:#eaf2ff}
+#panel .ms-example .ms-bar{margin:-7px 0 5px;font-size:12px;color:#a9c5e7}
+#panel .ms-example button{font-size:21px;min-width:36px;background:#263d5d;line-height:1}
+#panel .ms-example strong,.ms-confirm strong{line-height:1.6;font-size:14px}
+#panel :is(.ms-example,.ms-trial,.ms-report,.ms-confirm) p{font-size:13px;color:#d8e7f8;line-height:1.65;margin:7px 0 0;overflow-wrap:anywhere}
+.ms-chips,.ms-signals{flex-wrap:wrap;gap:6px}
+#panel .ms-chips button,.ms-signals span{padding:7px 9px;background:#192d4a;color:#c4d5ee;font-size:12px;border:1px solid #405675;border-radius:8px}
+#panel .ms-chips button[aria-pressed=true]{border-color:#4fbbad;background:#143d46;color:#8affea}
+.ms-route,.ms-result{color:#76f1d9;line-height:1.55;margin:9px 0 0;font-size:12px;font-weight:550}
+.ms-result{border-top:1px solid #394b64;padding-top:7px}
+.ms-signals{margin-top:8px}
+.ms-signals span{padding:3px 7px;background:#213858;border:0}
+.ms-report,.ms-confirm,.ms-muted{margin:10px 0}
+.ms-confirm{background:#2b2d40;border-color:#94704b;overflow-wrap:anywhere}
+.ms-confirm .ms-route{margin:10px 0;color:#ffce86}
+.ms-confirm>small{display:block;margin:8px 0}
+#panel .ms-buttons button{flex:1;padding:8px;margin:0;font-size:13px}
+.ms-muted{border-left:2px solid #506989;padding-left:9px}
+

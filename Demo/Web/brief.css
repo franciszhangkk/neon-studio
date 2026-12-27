@@ -1,0 +1,36 @@
+#awaySlip:not([hidden]){
+ display:flex;flex:none;align-items:center;gap:7px;padding:8px 10px;border:1px solid #efb9604a;
+ background:#ffc75b0e;color:var(--gold);font-size:13px;font-weight:600;white-space:nowrap
+}
+#awaySlip[hidden]{display:none}
+#awaySlip:not([hidden]):hover{background:#ffc75b21}
+#awaySlip svg{width:15px;height:17px}
+#awaySlip b{font:600 12px ui-monospace,monospace}
+@media(max-width:900px){
+ #awaySlip:not([hidden]){gap:4px;padding:8px;margin-inline:2px;font-size:12px}
+ #awaySlip svg{display:none}
+}
+@media(max-width:750px){
+ #awaySlip:not([hidden]){padding:7px 6px}
+ #awaySlip b{display:none}
+ footer:has(#awaySlip:not([hidden])) #face{display:none}
+}
+.briefPeriod{display:flex;align-items:baseline;justify-content:space-between;gap:4px;flex-wrap:wrap;padding:5px 0 13px;border-bottom:1px dashed #96add055}
+.briefPeriod strong{font-weight:600;font-size:16px}
+.briefPeriod time{font-variant-numeric:tabular-nums}
+.briefBody h3{color:var(--teal);margin:17px 0 0}
+.briefBody .row{gap:7px}
+.briefBody .row>div:nth-last-child(n+2) strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.briefBody .gold,.briefBody .row svg{flex:none}
+.briefBody .actions .secondary{width:100%}
+.briefBody .chatNote{text-align:center}
+.resultFiles{max-height:144px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;margin:10px 0;border:1px solid #569ca160;background:#62efd90a;border-radius:9px}
+.resultFile{display:flex;align-items:center;gap:2px}
+.resultFile+.resultFile{border-top:1px solid var(--line)}
+.resultFile button{min-height:44px;flex:none;padding:6px 10px;color:var(--muted);gap:9px}
+.resultFile button:first-child{min-width:0;flex:1;justify-content:start}
+.resultFile span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#edf7ff;font-size:13px}
+.resultFile b{padding:4px 6px;border-radius:4px;background:#243c56;color:#cde4ff;font-size:11px;flex:none}
+.resultFile small{margin-left:auto;font-size:12px;color:var(--teal);flex:none}
+.resultFile img{width:47px;height:34px;object-fit:cover;border-radius:4px}
+.resultFile svg{width:16px}

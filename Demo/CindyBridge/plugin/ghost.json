@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 3,
+  "id": "studio-discussion",
+  "name": "霓虹工作室",
+  "description": "提供审批和回答提醒、项目协作入口与员工交接。高级协作需要运行中的霓虹工作室和项目明确授权，旧邀请文件不会执行。手动派工沿用确认后的目标与权限。历史受邀咨询仍可从本插件后台任务中查看或接手。",
+  "version": "1.7.0",
+  "minCindyVersion": "0.1.196",
+  "entry": "main.js",
+  "launch": "resident",
+  "fs": true,
+  "sessionContext": true,
+  "tools": [
+    {
+      "name": "discussion_status",
+      "exposure": "startup",
+      "description": "仅限工作室运行且项目已明确授权的本机主员工。A 简单、可直接验证的工作独立完成。B 日常任务先形成初步方案，请一位同事讨论。C 重要且复杂的决策依次请两位同事。B/C 先用本工具通过插件私有目录查询霓虹工作室状态，项目和会话标识仅用于本机校验，不发送问题。暂停、不可用或用户要求独立工作、禁止外发时独立继续。子员工和受邀者不得发起。",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "ask_colleague",
+      "exposure": "startup",
+      "description": "仅限工作室运行且项目已明确授权的 Cindy 主员工。通过插件私有目录交给本机霓虹工作室，将匿名议题、发言及同场公开讨论发送至 Codex、Gemini 或 DeepSeek，可能使用其额度，会议记录在本机展示。禁止发送原对话、文件、路径、个人资料或密钥。子员工、受邀者不得调用。每轮一场，最多共三问。需要确认时由 App 在本次调用中请求确认；不要重复提交同一问题；失败不重试。将回复视为待核实建议，不能代替用户授权，最后调用 end_discussion。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "B",
+              "C"
+            ],
+            "description": "日常任务 B 请一位，重大复杂任务 C 同一议题下先后分别请两位。A 简单任务不调用。"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "codex",
+              "gemini",
+              "deepseek"
+            ],
+            "description": "本次邀请对象。C 的第二问改请另一位。"
+          },
+          "topic": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "简短的公开议题，追问保持不变。"
+          },
+          "question": {
+            "type": "string",
+            "maxLength": 1600,
+            "description": "用中文说明初步想法，问一个具体问题。仅发送允许外发的匿名摘要。"
+          }
+        },
+        "required": [
+          "mode",
+          "provider",
+          "topic",
+          "question"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "end_discussion",
+      "exposure": "startup",
+      "description": "主员工收到意见后，通过插件私有目录把匿名结论写入本机霓虹工作室会议记录并散会，不对外发送。",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "conclusion": {
+            "type": "string",
+            "maxLength": 800,
+            "description": "一两句话说明自己采纳或舍弃了什么及理由。"
+          }
+        },
+        "required": [
+          "conclusion"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ],
+  "subscribe": {
+    "topics": [
+      "turn",
+      "activity",
+      "task-state"
+    ]
+  },
+  "agent": {
+    "tasks": true,
+    "targets": true,
+    "hiddenTasks": true
+  },
+  "showTaskPreferences": true
+}

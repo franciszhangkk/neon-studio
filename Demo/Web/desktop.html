@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; img-src 'self'; style-src 'unsafe-inline'">
+<title>工作室桌面</title>
+<style>
+html,body{margin:0;overflow:hidden;background:transparent;pointer-events:none;user-select:none}
+canvas{display:block;position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.sky{height:58%}
+.town{position:absolute;inset:57.7% 0 0}
+.building{position:absolute;filter:drop-shadow(0 6px 10px #060a2d88)}
+.mini :is(.town,.sky,.base,.topbeam){display:none}
+.floating :is(.town,.sky,.base){display:none}
+.mini .building{filter:none}
+.town{top:57.7%;height:43%;background:linear-gradient(#10193766,#090e2499 40%,#06091b),repeating-linear-gradient(90deg,#0e2145 0 6%,#0c1533 6% 6.7%,#151a41 6.7% 12%,#101934 12% 16%)}
+.town:before,.base:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,#101a35 0 8px,transparent 8px 13px),repeating-linear-gradient(#0d142c 0 13px,#567da6 13px 16px);opacity:.31}
+.topbeam{position:absolute;left:-1.3%;width:102.6%;bottom:100%;height:4.2%;border-top:3px solid #47537b;box-shadow:0 -2px #131831;background:linear-gradient(#152445 30%,#396380 31% 46%,#0c162e 48%)}
+.topbeam:before{position:absolute;bottom:100%;content:"";left:4%;width:92%;height:135%;background:repeating-linear-gradient(90deg,#16213a 0 2px,transparent 2px 3.7%);border-block:2px solid #152343}
+.topbeam:after{content:"";position:absolute;bottom:100%;right:9%;width:11%;height:160%;background:repeating-linear-gradient(90deg,#25344e 0 4px,#0f1c36 4px 7px);border:3px solid #18203b;box-shadow:inset 0 3px #526077}
+.base{position:absolute;top:100%;width:101%;left:-.5%;height:60%;box-shadow:0 -2px #445376;border-top:5px solid #080e20;background:linear-gradient(#152a4c,#080c1d 43%);overflow:hidden}
+.base:before{opacity:.21}
+body{font:13px -apple-system,"PingFang SC",sans-serif;color:white}
+.boards{position:absolute;inset:0;z-index:2;container-type:inline-size}
+.plate,.activity{position:absolute;transform:translateX(-50%);box-sizing:border-box;white-space:nowrap;background:#061528f2;box-shadow:0 2px 4px #02041770}
+.plate{top:3%;max-width:31%;display:flex;align-items:center;gap:7px;padding:6px 9px;border-radius:7px;border:1px solid var(--tint);font-size:clamp(12px,1.42cqw,16px)}
+.plate b{overflow:hidden;text-overflow:ellipsis}
+.plate em{font:600 .85em -apple-system,"PingFang SC",sans-serif;color:var(--tint)}
+.plate:before{content:"";background:var(--tint);flex:none;width:6px;height:6px;box-shadow:0 0 7px var(--tint);border-radius:50%}
+.plate.idle{opacity:.84;--tint:#b0bfd0!important}
+.activity{transform:translate(-50%,-100%);padding:4px 7px;border:1px solid #7ecaff99;border-radius:7px;color:#e7f5ff;font-weight:600;font-size:clamp(11px,1.3cqw,14px);max-width:15.4%;overflow:hidden;text-overflow:ellipsis}
+.activity span{color:#85f6e4}
+@container (max-width:760px){
+ .plate{padding:4px 6px;gap:4px}
+ .activity{padding:3px 4px}
+}
+.plate.stack{display:block;text-align:center;padding-block:3px}
+.plate.stack:before{display:none}
+.plate.stack b,.plate.stack em{display:block;text-overflow:ellipsis;overflow:hidden}
+.plate.stack em{margin-top:1px}
+.mini .plate{font-size:12px;padding:3px 5px;line-height:15px;border-radius:5px}
+.mini .plate em{font-size:10px;line-height:12px;font-weight:500}
+.mini .activity{font-size:11px;line-height:15px;padding:3px 4px}
+</style>
+<body hidden>
+<canvas class="sky" height="640"></canvas><div class="town"></div>
+<div class="building">
+  <div class="topbeam"></div><div class="base"></div>
+  <canvas class="floor" width="1254" height="616"></canvas>
+  <div class="boards"></div>
+</div>
+<script src="collection.js"></script>
+<script src="windowCity.js"></script>
+<script src="ambience.js"></script>
+<script src="staff.js"></script>
+<script src="atlas.js"></script>
+<script src="workFlair.js"></script><script src="workArt.js"></script>
+<script src="ensemble.js"></script>
+<script src="commons.js"></script>
+<script src="extraRooms.js"></script>
+<script src="building.js"></script>
+<script src="catLounge.js"></script>
+<script src="desktopPets.js"></script>
+<script src="desktopOffice.js"></script>
+<script src="desktop.js"></script>
+</body></html>

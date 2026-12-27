@@ -1,0 +1,117 @@
+/* Shared building controls. World coordinates stay relative to their own canvas. */
+header{position:relative;z-index:5;gap:10px}
+#project{min-width:0;display:block;max-width:218px;font-size:12px}
+#duplexViews,#duplexMenu summary{display:flex;align-items:center;gap:2px;flex-shrink:0;padding:3px;border-radius:11px;border:1px solid #2d4566;background:#081126}
+#duplexViews button,#duplexMenu summary{white-space:nowrap;gap:7px;padding:7px 14px;color:#b7c9e1;font-size:13px;font-weight:550;line-height:16px}
+#duplexViews button[aria-pressed=true]{background:#163c48;color:#7bffe2;box-shadow:inset 0 0 0 1px #68e9da44}
+#duplexViews svg,.liftTitle svg{width:16px;height:16px;stroke:currentColor;stroke-width:1.45;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#duplexMenu{position:relative;flex:none}
+#duplexMenu summary{list-style:none;cursor:pointer;padding:8px 10px}
+#duplexMenu summary::-webkit-details-marker{display:none}
+#duplexMenu[open] summary,#duplexMenu summary:hover{color:var(--teal);background:#163046}
+#duplexMenu:not([open]) #zones{display:none}
+#duplexMenu #zones{position:absolute;top:calc(100% + 9px);right:0;display:grid;grid-template-columns:repeat(2,106px);max-height:calc(100vh - 80px);overflow-y:auto;padding:8px;background:#101c32fa;box-shadow:0 12px 28px #03091680}
+#duplexMenu #zones button{padding:9px 5px;font-size:13px}
+#duplexMenu #zones button[data-do=duplexStroll]{grid-column:1/-1}
+#duplexMenu #zones button:nth-last-child(-n+3){background:#274260;color:#a3fff1}
+#view{--rail:clamp(72px,8.6vw,98px);--roof:43%;--seam:6px}
+#workViewport,#duplexArea,#terrace,#lift,#terraceArt,#terraceSpots{position:absolute;inset:0;overflow:hidden}
+#workViewport{isolation:isolate;overflow:clip}
+#duplexArea{pointer-events:none}
+#view[data-view=work] #duplexArea,#view[data-view=rest] #workViewport{display:none}
+#view[data-view=both] #workViewport{top:calc(var(--roof) + var(--seam));right:var(--rail)}
+#view[data-view=both] #terrace{bottom:auto;height:var(--roof);box-shadow:0 2px 0 #304665,0 4px 0 #0d1c30,0 6px 0 #213252}
+#terrace{right:var(--rail);pointer-events:auto;background:#111f3a}
+#terraceArt{width:100%;height:100%}
+.floorSign,.floorExpand,#terraceSpots button{position:absolute;top:10px;z-index:1;background:#081124e6;box-shadow:0 3px 10px #0003;border:1px solid #97bffb55;border-radius:8px;font-weight:550;color:#e2efff}
+.floorSign{left:11px;display:flex;align-items:center;gap:8px;letter-spacing:.4px;line-height:27px;padding:0 10px;font-size:12px;pointer-events:none}
+.floorSign b,#lift b{font:700 13px ui-monospace,monospace;color:var(--gold)}
+#workViewport .floorSign b{color:var(--teal)}
+.floorExpand{right:11px;width:31px;height:30px;z-index:2}
+.floorExpand:hover{background:#203950;color:var(--teal)}
+.floorExpand svg{width:17px;height:17px}
+#view[data-view=both] #mapActions{top:10px;right:48px;display:flex;gap:5px;z-index:1}
+#view[data-view=both] #mapActions>div,#view[data-view=work] .floorSign{display:none}
+#view[data-view=both] #mapActions button{height:30px;width:31px;background:#081124de;border:1px solid #97bffb40}
+#view[data-view=work] #workViewport .floorExpand{right:16px;top:226px}
+#terraceSpots button{z-index:auto;transform:translate(-50%,-50%);padding:4px 9px;font-size:11px;line-height:14px;white-space:nowrap;color:#fff0cd;background:#1a182bd0;border-color:#ffce8042;max-width:135px;opacity:.76;transition:opacity .16s,background-color .16s,border-color .16s}
+#terrace:hover #terraceSpots button{opacity:.9}
+#terraceSpots button::before{content:"";position:absolute;inset:calc(-1 * var(--reach,40px)) 0 0}
+#terraceSpots button:hover,#terraceSpots button:focus-visible{opacity:1;background:#473545;color:#ffdf92;border-color:var(--gold)}
+#lift{left:auto;width:var(--rail);display:grid;grid-template-rows:30px repeat(5,minmax(0,1fr)) 41px;gap:7px;padding:7px 8px 10px 10px;background:linear-gradient(90deg,#080e1b,#142036 45%,#0f192d);pointer-events:auto;border-left:1px solid #314565}
+.liftTitle,#lift button{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;color:#bfd1e7}
+#lift button{position:relative;flex-direction:column;background:linear-gradient(145deg,#233856,#14213b);border:1px solid #354f73;box-shadow:0 2px 0 #060e1e;min-height:0}
+#lift b{font-size:15px;color:#e0eeff}
+#lift button:hover{border-color:#809eca}
+#lift button[aria-pressed=true]{background:linear-gradient(130deg,#4c383c,#29263b);border-color:#ffc16e;color:var(--gold);box-shadow:0 0 14px #ffad4636,inset 0 0 14px #ffa36d26}
+#lift button[aria-pressed=true] b{color:var(--gold)}
+#lift button[aria-pressed=true]::after{content:"";position:absolute;right:7px;top:7px;width:4px;height:4px;background:var(--gold);box-shadow:0 0 7px var(--gold);border-radius:50%}
+#lift button[aria-pressed=true]::before{content:"";position:absolute;left:-8px;width:2px;height:54%;background:var(--gold);box-shadow:0 0 7px var(--gold)}
+#lift .locked{color:#9aacbf;background:#121e34;border-style:dashed}
+#lift .locked::after{content:"+";position:absolute;right:4px;top:1px;color:#afc2df}
+#lift .locked b{color:#9aacbf}
+#lift [data-key=work]{gap:1px;color:#7dffeb;background:#15383f;border-color:#286261;font-size:11px}
+#lift [data-key=work] b{color:inherit;font-size:12px}
+#liftCar{position:absolute;top:0;z-index:2;left:7px;right:5px;text-align:center;border:1px solid #62ffda;color:#95ffeb;border-radius:9px;background:#112c3c;box-shadow:0 0 16px #4eeee84d;pointer-events:none;font-size:11px;padding-bottom:4px}
+#liftCar canvas{width:47px;display:block;margin:auto;image-rendering:pixelated}
+#duplexStaff{flex:none;white-space:nowrap;font-size:13px;font-weight:650;background:var(--teal);color:#0b1a30;padding:10px 14px}
+#duplexStaff[data-key=claim]{background:var(--gold)}
+#duplexStaff:hover{filter:brightness(1.09)}
+@media(max-width:1080px){
+ header{gap:6px}
+ #duplexViews button{padding:7px 10px;gap:5px}
+ #project{max-width:134px}
+ footer{gap:5px}
+ nav{gap:1px}
+ nav button{padding-inline:8px}
+}
+@media(max-width:890px){
+ #connection{font-size:0;gap:0}
+ #project{max-width:95px}
+ #duplexStaff{font-size:12px;padding:9px}
+ #duplexMenu summary{padding-inline:7px}
+ #lift{gap:5px;padding:5px 6px 8px 9px}
+}
+@media(max-width:760px){
+ #duplexViews button{padding-inline:8px;font-size:12px}
+ #duplexViews svg{display:none}
+ #project{max-width:70px}
+ #duplexMenu summary{font-size:12px;padding-inline:5px}
+ #view{--rail:64px}
+ #lift button{font-size:11px;gap:3px}
+ #lift b{font-size:13px}
+ #terraceSpots button{font-size:10px;line-height:12px;padding:3px 6px}
+ #duplexStaff{padding:8px}
+ #view[data-view=both] #mapActions{display:none}
+}
+@media(max-height:540px){
+ #lift{grid-template-rows:21px repeat(5,minmax(0,1fr)) 34px;gap:4px}
+ #lift button{gap:1px}
+ .floorSign,.floorExpand,#view[data-view=both] #mapActions{top:5px}
+ .floorSign{left:5px;line-height:21px;font-size:11px;padding-inline:6px}
+ #liftCar canvas{width:32px}
+}
+
+#view[data-view=work]:has(#mapActions[hidden]) #workViewport .floorExpand{top:16px}
+#view.exhibiting #workViewport .floorExpand{display:none}
+#duplexBeam{position:absolute;top:var(--roof);right:var(--rail);left:0;height:var(--seam);background:#16283e;border-block:1px solid #354f6a;cursor:row-resize;pointer-events:auto;touch-action:none}
+#duplexBeam::after,#duplexBeam::before{content:"";position:absolute;top:-4px;bottom:-4px;left:0;right:0}
+#duplexBeam::after{background:#7d95ad;top:1px;bottom:1px;width:44px;margin:auto;border-radius:3px}
+#duplexBeam:is(:hover,:focus-visible)::after{background:var(--teal)}
+#view:not([data-view=both]) #duplexBeam{display:none}
+.hobbyRow{display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between}
+.hobbyRow [data-do=duplexCheer]{color:#ffb8cd;align-items:center;gap:6px;display:flex;white-space:nowrap}
+.hobbyRow [data-do=duplexCheer] svg{width:15px;height:15px}
+.cheerMark{position:absolute;transform:translate(-50%,-100%);padding:6px 10px;border-radius:8px;background:#391d35f5;color:#ffc2d5;border:1px solid #fd87a1;font-weight:650;font-size:13px;pointer-events:none;z-index:2}
+@media(max-height:540px),(max-width:880px){
+ #view[data-view=work] #workViewport .floorExpand{top:58px;right:56px}
+}
+@media(max-width:800px){
+ #duplexStaff{font-size:12px;padding:8px 7px}
+ footer:has(#duplexStaff:not([hidden])) nav button:not(#replay){font-size:0;gap:0;width:36px}
+ footer:has(#duplexStaff:not([hidden])) nav button svg{width:19px}
+ #view[data-view=both] #pan button{font-size:11px;padding:5px 7px}
+}
+#terrace .floorSign{pointer-events:auto}
+#terrace .floorSign:hover{color:var(--gold);border-color:var(--gold)}
+#view:not([data-view=work]) #panel:not(.left){right:calc(var(--rail) + 10px)}

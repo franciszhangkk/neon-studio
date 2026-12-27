@@ -1,0 +1,229 @@
+'use strict';
+// This catalogue has no authority to spend real points. Native saves are
+// acknowledged by the next book snapshot. Rehearsals have a separate book.
+window.LifeShop=(()=>{
+ const tabs={cats:'猫咪伙伴',weather:'天气',backdrop:'工作室远景',music:'工作音乐'};
+ const {backdrops,defaultBackdrop}=Ambience;
+ const catalog={
+   cats:['orange','tux','cream','smoke','calico','snowball','tabby','lihua','maine','cindy'],
+   weather:['clear','rain','snow'],backdrop:backdrops.map(scene=>scene.id),music:['lofi','piano','drift']
+ };
+ const names={clear:'晴空',rain:'细雨',snow:'飘雪',...Object.fromEntries(backdrops.map(s=>[s.id,s.name])),
+   lofi:'缓行电车',piano:'窗边素描',drift:'深空浮光'};
+ const traits={orange:'喜欢跟着人',tux:'慢热的小绅士',cream:'爱打瞌睡',smoke:'巡视小队长',calico:'什么都好奇',snowball:'安静陪伴',tabby:'精力充沛',
+   lihua:'爱巡逻的狸花猫',maine:'大个子灰缅因',cindy:'戴银铃的大眼黑猫',
+   lofi:'轻鼓点 · 适合日常整理',piano:'轻钢琴 · 适合阅读写作',drift:'氛围长音 · 适合深度专注'};
+ const prices={tux:40,cream:60,smoke:80,calico:110,snowball:140,tabby:180,lihua:200,maine:220,cindy:240,rain:30,snow:60,
+   ...Object.fromEntries(backdrops.filter(s=>s.price>0).map(s=>[s.id,s.price])),lofi:30,piano:50,drift:80};
+ let tab='cats',pending=null,source,trial='',volume=.28,frame,session=0;
+ try{const n=localStorage.getItem('studioMusicVolume');if(n!==null&&Number.isFinite(+n))volume=Math.min(1,Math.max(0,+n))}catch{}
+ const title=(b,id)=>names[id]||CompanionCats.name(id,b.leisure);
+ const active=()=>panel==='shop'&&shopTab==='life';
+ function state(b){
+   const cat=!!b.leisure?.cat;
+   const s={weather:'clear',music:'',owned:[],work:[],roof:[],prices,...b.life,backdrop:Ambience.selectedBackdrop(b.life)};
+   if(cat&&!s.owned.includes('orange')){
+     s.owned=[...s.owned,'orange'];s.roof=['orange',...s.roof].slice(0,3)
+   }
+   return s
+ }
+ const owned=(s,id)=>id==='clear'||id===defaultBackdrop||s.owned.includes(id);
+ const place=(s,id)=>s.roof.includes(id)?'roof':s.work.includes(id)?'work':'store';
+ function demo(b){
+   b.credits=1200;
+   b.life={owned:['orange','cream','calico','tux','smoke','snowball','rain','sea','lofi'],
+     roof:['orange','smoke','calico'],work:['cream','tux','snowball'],weather:'clear',backdrop:'sea',music:'',prices};
+   b.decor.layout={};
+   for(const k in b.decor.levels)b.decor.layout[k]={1:1,2:1,3:1};
+   Object.assign(b.decor.layout.garden,{4:1,5:2,6:7,9:6});
+ }
+ function open(k){
+   if(sim?.worldDemo)$('#toast').hidden=true;
+   if(Object.hasOwn(catalog,k))tab=k;
+   loungeOpen=false;panel='shop';shopTab='life';renderPanel()
+ }
+ function request(op,id){
+   const b=data().book,s=state(b);
+   if(!active()||pending||!sim&&!bridge)return;
+   const q={op,id};
+   if(op==='buy'){
+     const price=s.prices[id];
+     if(!Object.hasOwn(prices,id)||owned(s,id)||!Number.isSafeInteger(price)||price<=0||b.credits<price||
+       catalog.cats.includes(id)&&!b.leisure?.cat)return;
+     q.price=price
+   }else{
+     if(!owned(s,id))return;
+     if(['roof','work','store'].includes(op)){
+       if(!catalog.cats.includes(id)||place(s,id)===op)return;
+       if(op!=='store'&&s[op].length>=3)return toast('这里已经有 3 只猫，先收回一只吧')
+     }else if(!catalog[op]?.includes(id)||s[op]===id)return
+   }
+   pending={q,source:sim};
+   if(!sim){
+     send('lifeChange',JSON.stringify(q));
+     pending.timer=setTimeout(()=>{
+       if(pending?.q!==q)return;
+       pending=null;toast('未收到保存确认，请查看当前收藏');if(active())renderPanel(true)
+     },5000);
+     renderPanel(true);return
+   }
+   if(op==='buy'){b.credits-=q.price;s.owned=[...s.owned,id]}
+   else if(['roof','work','store'].includes(op)){
+     for(const k of ['roof','work'])s[k]=s[k].filter(v=>v!==id);
+     if(op!=='store')s[op].push(id)
+   }else s[op]=id;
+   b.life=s;render()
+ }
+ function stop(){
+   session++;trial='';Ambience.stop()
+ }
+ function settle(b){
+   if(source!==sim){
+     source=sim;clearTimeout(pending?.timer);pending=null;stop()
+   }
+   if(!pending)return;
+   const s=state(b),{op,id}=pending.q;
+   const done=op==='buy'?owned(s,id):['roof','work','store'].includes(op)?place(s,id)===op:s[op]===id;
+   if(!done)return;
+   clearTimeout(pending.timer);pending=null;
+   if(op==='buy'){
+     if(trial===id)stop();
+     toast('已解锁「'+title(b,id)+'」')
+   }
+   else if(op!=='music')toast(title(b,id)+({roof:'来到天台',work:'来到工区',store:'回去休息了'}[op]||' · 已启用'))
+ }
+ function sync(){
+   if(trial&&(!active()||tab!=='music'))stop()
+ }
+ function updateAudio(){
+   const id=Ambience.playing,button=$('#lifeAudio');
+   if(!id)trial='';
+   if(button){
+     button.classList.toggle('playing',!!id);
+     button.title=id?names[id]+' · 打开播放控制':'工作音乐';
+     button.setAttribute('aria-label',button.title)
+   }
+   for(const node of document.querySelectorAll('[data-do=lifeListen]')){
+     const now=node.dataset.key===id;
+     node.textContent=now?(trial?'停止试听':'停止'):node.dataset.preview?'试听 12 秒':'播放';
+     node.closest('article').classList.toggle('playing',now)
+   }
+ }
+ window.addEventListener('ambiencechange',updateAudio);
+ async function listen(id){
+   if(!active()||tab!=='music'||!catalog.music.includes(id)||pending)return;
+   if(id===Ambience.playing){stop();return}
+   const s=state(data().book),preview=!owned(s,id);
+   trial=preview?id:'';
+   Ambience.volume(volume);
+   const order=++session,player=Ambience.play(id,preview);
+   updateAudio();
+   if(!preview&&s.music!==id)request('music',id);
+   const ok=await player;
+   if(order!==session)return;
+   if(!ok){
+     if(!Ambience.playing&&active()&&tab==='music')toast('音乐暂时无法播放，请再试一次');
+     return
+   }
+ }
+ function markup(b){
+   const s=state(b),list=catalog[tab],cat=tab==='cats',audio=tab==='music';
+   const desktopCats=new Set(b.desktopCats||['orange']);
+   const have=list.filter(id=>owned(s,id)||cat&&desktopCats.has(id)).length;
+   const buy=id=>{
+     const cost=s.prices[id],missing=cost-b.credits;
+     return btn('lifeBuy',missing>0?'还差 '+missing+' 分':cost+' 分解锁',id,'lifeBuy',!!pending||missing>0)
+   };
+   const sub=cat?'天台 '+s.roof.length+'/3　工区 '+s.work.length+'/3　·　换区免费':
+    audio?'解锁后循环播放，启动时保持安静':tab==='weather'?'天气由你选择，昼夜跟随本机时间':
+    sim?'试玩期间各楼层同步，退出后恢复':'天台、工区、休息室与像素城市同步换景';
+   const sfxMuted=!!window.StudioSFX?.muted;
+   const toolbar=audio?'<label class="lifeVolume">音量<input aria-label="音乐音量" type="range" min="0" max="100" value="'+Math.round(volume*100)+'"><output>'+Math.round(volume*100)+'%</output></label>'+
+     btn('lifeSfx',sfxMuted?'提示音：关':'提示音：开','','lifeLink'):
+     tab==='backdrop'?btn('lifeView','看天台 ›','garden','lifeLink'):cat?btn('lifeView','看同屏 ›','both','lifeLink'):'';
+   const tiles=list.map(id=>{
+     const unlocked=owned(s,id),current=unlocked&&(cat?place(s,id)!=='store':id===s[tab]);
+     const name=escapeText(title(b,id));
+     let buttons='',media='';
+     if(cat){
+       media='<canvas data-coat="'+id+'" width="136" height="124"></canvas>';
+       if(!b.leisure?.cat)buttons=id==='orange'?'<small>默认赠送的桌面伙伴</small>'+btn('floorShop','解锁猫窝与天台互动 ›','cat','lifeBuy'):'<small>需猫窝</small>';
+       else if(!unlocked)buttons=buy(id);
+       else{
+         const where=place(s,id);
+         for(const [k,v] of [['roof','天台'],['work','工区'],['store','收回']]){
+           if(k==='store'&&k===where)continue;
+           const full=k!==where&&s[k]?.length>=3;
+           buttons+=btn('lifeMove',v+(full?'满':''),k+'/'+id,k===where?'lifeOn':'lifeSmall',k===where||!!pending||full)
+         }
+       }
+     }else if(audio){
+       media='<div class="record '+id+'"><i></i></div>';
+       buttons=btn('lifeListen','播放',id,'lifeSmall',!!pending).replace('<button ',unlocked?'<button ':'<button data-preview="yes" ')+(unlocked?'':buy(id))
+     }else{
+       media='<canvas width="460" height="170" data-land="'+id+'"></canvas>';
+       buttons=unlocked?btn('lifeSelect',current?'使用中':'使用',id,current?'lifeOn':'lifeSmall',!!pending||current):buy(id)
+     }
+     return '<article data-id="'+id+'" class="'+(current?'equipped':'')+'">'+media+'<section><div><strong>'+name+'</strong>'+
+        (audio||cat?'<small>'+traits[id]+(audio&&current?' · 上次选择':'')+'</small>':'')+'</div><div class="lifeBtns">'+buttons+'</div></section></article>'
+   }).join('');
+   return '<div class="lifePanel" data-tab="'+tab+'"><div class="lifeTabs">'+Object.entries(tabs).map(([key,v])=>
+     btn('lifeTab',v,key,key===tab?'selected':'')).join('')+
+     '<b class="lifeCoins">'+icon('coin')+(sim?'模拟 ':'')+b.credits+'</b></div>'+
+     '<div class="lifeHelp"><b>收藏 '+have+' / '+list.length+'</b><span>'+sub+'</span>'+toolbar+'</div>'+
+     '<div class="lifeTiles">'+tiles+'</div></div>'
+ }
+ function paint(b){
+   const root=$('.lifePanel');
+   if(!root)return;
+   for(const c of root.querySelectorAll('[data-coat]'))CompanionCats.portrait(c,c.dataset.coat);
+   const range=root.querySelector('input');
+   if(range)range.oninput=()=>{
+     volume=Number(range.value)/100;range.nextElementSibling.textContent=range.value+'%';
+     Ambience.volume(volume);try{localStorage.setItem('studioMusicVolume',String(volume))}catch{}
+   };
+   updateAudio();
+   const landscapes=[...root.querySelectorAll('[data-land]')];
+   cancelAnimationFrame(frame);
+   if(!landscapes.length)return;
+   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+   let last=-Infinity;
+   function draw(time){
+     if(!root.isConnected)return;
+     if(time-last>90){
+       last=time;
+       for(const c of landscapes){
+         const weather=tab==='weather',id=c.dataset.land;
+         const sky={...StudioGallery.sky,weather:weather?id:'clear'};
+         const g=c.getContext('2d');g.imageSmoothingEnabled=false;
+         Ambience.backdrop(g,c.width,c.height,reduced?0:time/1000,sky,weather?sky.backdrop:id)
+       }
+     }
+     if(!reduced)frame=requestAnimationFrame(draw)
+   }
+   draw(performance.now())
+ }
+ function action(a,k){
+   if(a==='lifeOpen'){open(k);return true}
+   if(!active()||!a.startsWith('life'))return false;
+   if(a==='lifeTab')open(k);
+   if(a==='lifeBuy'&&catalog[tab].includes(k))request('buy',k);
+   if(a==='lifeSelect'&&['weather','backdrop'].includes(tab))request(tab,k);
+   if(a==='lifeMove'&&tab==='cats'){
+     const [op,id]=k.split('/');
+     if(['roof','work','store'].includes(op))request(op,id)
+   }
+   if(a==='lifeListen')listen(k);
+   if(a==='lifeSfx'){
+     const off=window.StudioSFX?.toggle?.();
+     if(!off)window.StudioSFX?.play('choice');
+     renderPanel(true)
+   }
+   if(a==='lifeView'){
+     act('duplexReturn','garden');
+     if(k==='garden')act('duplexView','rest')
+   }
+   return true
+ }
+ return {open,markup,paint,action,settle,sync,demo}
+})();

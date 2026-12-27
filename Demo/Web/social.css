@@ -1,0 +1,77 @@
+#zones button.current[data-do=social]{background:#45233f;color:#ffbbdc;box-shadow:inset 0 0 0 1px #814467}
+#view:has(#socialDock:not([hidden])) #overlay .plate{display:none}
+#socialDock{
+ --rose:#ff99c5;--pad:16px;--space:12px;--room:95px;--face:46px;
+ position:absolute;left:18px;top:50%;transform:translateY(-50%);z-index:3;
+ width:min(33%,312px);max-height:calc(100% - 18px);overflow:auto;
+ display:flex;flex-direction:column;gap:var(--space);padding:var(--pad);
+ background:linear-gradient(150deg,#302139f9,#151f39fa 40%,#101931fa);
+ border:1px solid #af88bd88;border-radius:16px;box-shadow:0 12px 38px #060c20b0
+}
+#socialDock>*{flex:none}
+.duoHead,.pickTitle,.duoBottom,.buildLabel,.duoPortraits,.duoMeter,.duoFree{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.duoHead h2{font-size:17px}
+.duoHead span{background:#582944;color:#ffbbdb;border-radius:15px;font-size:12px;padding:3px 9px;margin-right:auto}
+.leaveDuo{color:#bec8de;padding:2px}
+.duoPortraits{gap:2px}
+.friendFace,.friendOption{display:grid;justify-items:center;grid-template-columns:100%;gap:3px;padding:4px;min-width:0}
+.friendFace{width:30%}
+.friendFace strong,.friendOption strong{max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:13px}
+.friendFace small,.friendOption small{color:#a9c8e9;font-size:11px}
+.friendFace.active,.friendOption:disabled{background:#ffffff13}
+#socialDock .portrait{width:var(--face);height:var(--face);border-color:#72eadd99;border-radius:12px}
+#socialDock .friendFace:last-child .portrait{background:linear-gradient(140deg,#70345b,#271d3a);border-color:#ff9bc899}
+.duoProgress{display:grid;justify-items:center;gap:7px}
+.duoProgress small{color:#e4b8d3;font-size:11px;white-space:nowrap}
+.duoMeter{gap:3px;color:#8d82a2}
+.duoMeter svg{width:clamp(12px,1.58vw,18px);height:auto}
+.duoMeter .lit{color:var(--rose);filter:drop-shadow(0 0 4px #fc629866)}
+.duoMeter .lit svg{fill:#fc719f}
+.duoFree button{flex:1;font-size:13px;font-weight:600;background:#ffffff0d;padding:8px 0;border:1px solid #ffffff16}
+.duoFree .active,.duoFree button:hover{background:#482a49;color:#ffbdd9;border-color:#b86290}
+.buildLabel{border-top:1px solid #ffffff21;padding-top:var(--space)}
+.buildLabel span{font-size:12px;color:#ffcf81;font-weight:600}
+.duoRooms,.friendChoices{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.duoRooms button{height:var(--room);position:relative;overflow:hidden;border:1px solid #415373;align-items:flex-start;justify-content:flex-end;flex-direction:column;gap:1px;padding:7px 9px;background:#11192c}
+.duoRooms canvas,.duoRooms button:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.duoRooms button:before{content:'';background:linear-gradient(transparent 20%,#050b25ce 84%);z-index:1}
+.duoRooms strong,.duoRooms small{position:relative;z-index:2;color:#fff;font-size:13px;text-shadow:0 1px 4px #000}
+.duoRooms small{font-size:11px;color:#f7dcab}
+.duoRooms button:hover,.duoRooms button.active{border-color:var(--rose);box-shadow:0 0 0 1px var(--rose)}
+#socialDock p{font-size:12px;color:#c7d3e8;line-height:1.5}
+.duoPlay{background:linear-gradient(105deg,#ff94bc,#ffc291);color:#371937;font-size:14px;font-weight:700;padding:11px 0;gap:6px}
+.duoPlay svg{width:17px;height:17px}
+.duoPlay:enabled:hover{filter:brightness(1.12)}
+#socialDock .link{margin:0;padding:2px 0}
+.pickTitle{font-weight:600}
+#socialDock .friendChoices{grid-template-columns:repeat(3,minmax(0,1fr));max-height:calc(100vh - 340px);overflow:auto;gap:5px;flex-shrink:1}
+.friendOption{background:#ffffff09}
+.friendOption:hover{background:#ffffff20}
+@media(max-width:950px),(max-height:755px){
+ #socialDock{--pad:12px;--space:9px;--room:85px;--face:40px;left:12px}
+ .duoPlay{padding:9px 0;font-size:13px}.duoFree button{padding:6px 0}
+}
+@media(max-width:820px),(max-height:655px){
+ #socialDock{--pad:10px;--space:6px;--room:66px;--face:32px;left:9px}
+ .duoHead h2{font-size:15px}.duoMeter{gap:2px}
+ .friendFace{gap:2px;padding:2px}
+ .duoRooms{gap:6px}.duoRooms button{padding:4px 6px}
+ .duoRooms strong,.duoFree button,.friendFace strong,.friendOption strong{font-size:12px}
+ #socialDock p,.friendOption small{font-size:11px}
+ .duoPlay{padding:7px 0}
+ #socialDock .friendChoices{max-height:calc(100vh - 292px);gap:3px}
+}
+@media(max-height:573px){
+ .duoProgress{gap:2px}.duoProgress small{font-size:10px}
+ #socialDock{--space:5px;--pad:7px;--room:50px;--face:29px;max-height:calc(100% - 10px)}
+ .friendFace{display:grid;grid-template-columns:var(--face) minmax(0,1fr);gap:0 2px;width:32%;padding:0}
+ .friendFace .portrait{grid-row:span 2}
+ .friendFace small,.duoRooms small,.friendOption small{font-size:10px}
+ .duoRooms button{padding:3px 5px}
+ .duoRooms{gap:4px}.duoFree button{padding:3px 0}
+ #socialDock p{line-height:1.2}.duoPlay{padding:6px 0;font-size:12px}
+ .buildLabel{font-size:13px}
+ #socialDock .friendChoices{max-height:calc(100vh - 251px)}
+}
+@media(max-width:880px){#zones button{font-size:11px;padding-inline:4px}#project{max-width:64px}header{gap:4px}}
+@media(max-width:720px){#zones button{padding-inline:3px}#project{max-width:46px}.duoMeter{gap:1px}}

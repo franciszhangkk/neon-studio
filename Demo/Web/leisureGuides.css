@@ -1,0 +1,93 @@
+.guideLinks{display:flex;gap:5px;margin-bottom:11px}
+.guideLinks button,.hobbyInfo{font-size:12px;font-weight:600;border:1px solid color-mix(in srgb,currentColor 18%,transparent);background:color-mix(in srgb,currentColor 9%,#121d34);padding:9px 0;gap:6px}
+.guideLinks button{flex:1;flex-direction:column;white-space:nowrap}
+.catLink{color:#ffcb91}
+.fishLink{color:#70efdc}
+.hobbyLink,.hobbyInfo{color:#ffadc8}
+.hobbyInfo{padding:8px 12px;margin-top:12px}
+.personalHobby{margin:7px 0 0 65px;font-size:12px;color:#ffc2d4}
+.guideLinks button:hover,.hobbyInfo:hover{background:color-mix(in srgb,currentColor 21%,#121d34)}
+.guideLinks svg,.hobbyInfo svg{width:17px;height:17px}
+#loungeBar.guide{width:min(33%,294px);padding:15px 14px 11px;background:linear-gradient(155deg,#17374bfa,#101a31fc 57%);border-color:#83e8ed69}
+.guideTitle,.fishAge,.hobbyPager{display:flex;align-items:center;justify-content:space-between;gap:4px;color:#b3cde3;font-size:12px}
+.guideTitle{padding-bottom:12px;border-bottom:1px solid var(--line)}
+#loungeBar .guideTitle h2{letter-spacing:1.2px}
+.guideTitle button.link,.guideNext{padding:3px 0;margin:0;font-size:12px;color:var(--teal)}
+.guideTitle span{min-width:45px;text-align:right;letter-spacing:1px}
+.fishAge{margin-top:10px;font-size:13px;color:#c3d9fa}
+#loungeBar.guide .fishAge .tabs{margin:0;gap:0;flex:1;max-width:190px;padding:2px}
+#loungeBar.guide .tabs button{font-size:11px;padding:5px 0}
+.guideList{display:grid;gap:6px;margin:11px 0}
+.guideList button{display:flex;text-align:left;justify-content:flex-start;min-width:0;border:1px solid #95bee31e;background:linear-gradient(115deg,#112a40,#212d49);gap:10px;padding:6px 10px;color:#ecf4ff}
+.guideList button:hover:enabled{background:#284663;border-color:#80cdd584}
+.guideList button.playing{border-color:var(--teal);background:linear-gradient(112deg,#174b59,#204152);box-shadow:0 0 10px #48ffe71a inset}
+.guideList strong{font-size:14px;font-weight:650;white-space:nowrap}
+.guideList small{font-size:11px;color:#b5c4e0}
+.guideList button.playing small{color:#84f1e3}
+.fishCard canvas,.fishLock{display:grid;place-items:center;width:34%;height:44px;object-fit:contain;image-rendering:pixelated}
+.fishCard small{margin-left:auto;white-space:nowrap}
+.fishLock{color:#a9c5dd;background:#081c36;border-radius:8px}
+.fishLock svg{width:17px;height:17px}
+#loungeBar .guideNote{color:#c2d8ef;font-size:13px;line-height:1.6;margin:9px 0}
+.guideActions{display:flex;gap:8px}
+.guideActions button{gap:5px;background:#273958;flex:1;padding:9px 0;font-size:13px;font-weight:650}
+.guideActions svg,.hobbyCard svg{width:17px;height:17px}
+.guideActions button:hover{background:#345375}
+.guideActions button.active{color:#092b34;background:var(--teal)}
+.guideNext{width:100%;margin-top:9px;padding:5px 0}
+#loungeBar.guide:has(.hobbyList){background:linear-gradient(146deg,#332945fa,#141c30fc 54%);border-color:#f9a7cb6e}
+.hobbyList{gap:9px;margin:15px 0}
+.hobbyList button{padding:10px 8px;background:linear-gradient(110deg,#232d49,#202944)}
+.hobbyList button.playing{border-color:var(--hue);background:linear-gradient(110deg,color-mix(in srgb,var(--hue) 17%,#142341),#232f4a);box-shadow:none}
+.hobbyWho{display:grid;gap:3px;min-width:0}
+.hobbyWho small,.hobbyWho strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hobbyCard b{display:flex;align-items:center;justify-content:center;font-size:12px;gap:5px;font-weight:600;margin-left:auto;padding:6px 8px;color:var(--hue);background:color-mix(in srgb,var(--hue) 12%,#10162d);border-radius:7px;white-space:nowrap}
+.hobbyPager button{padding:7px 9px;color:#c7def5;background:#253553;font-size:12px}
+.hobbyPager button:hover:enabled{background:#39486e}
+@media(max-width:820px),(max-height:710px){
+ #loungeBar.guide{padding:10px}
+ .guideList{gap:5px;margin:8px 0}
+ .guideList button{padding:5px 6px;gap:6px}
+ .guideTitle{padding-bottom:6px}
+ .fishAge{margin-top:6px}
+ .guideLinks{gap:4px;margin-bottom:6px}
+ .guideLinks button{font-size:11px;padding:6px 0;gap:3px}
+ .guideList strong{font-size:13px}
+ .fishCard canvas,.fishLock{height:34px}
+ .hobbyCard b{font-size:11px;padding:4px;gap:3px}
+ .hobbyCard .portrait{width:38px;height:38px}
+ #loungeBar .guideNote{font-size:12px;margin:6px 0}
+ .guideNext{margin-top:5px;padding:3px 0}
+}
+@media(max-width:765px){
+ #loungeBar.guide .fishAge:has(.tabs){font-size:0;gap:0}
+ #loungeBar.guide .fishAge .tabs{max-width:none}
+ .guideList strong{font-size:12px}
+ .hobbyCard b svg{display:none}
+}
+@media(max-height:620px){
+ .guideLinks svg{display:none}
+ .guideLinks button{padding:8px 0}
+ #loungeBar.guide{padding:7px 9px}
+ #loungeBar .guideTitle h2{font-size:14px}
+ .guideList{gap:3px;margin:5px 0}
+ .guideList button{padding:3px 6px}
+ .fishCard canvas,.fishLock{height:clamp(23px,calc(20vh - 69px),34px)}
+ .hobbyCard .portrait{width:32px;height:32px}
+ .hobbyWho{gap:0}
+ .guideTitle{padding-bottom:4px}
+ #loungeBar .guideNote{font-size:11px;line-height:1.35;margin:4px 0}
+ .guideActions button,.hobbyPager button{padding:5px 0;font-size:12px}
+ .hobbyPager button{padding-inline:8px}
+ .guideNext{margin-top:3px;padding:2px 0}
+ .fishAge{margin-top:3px}
+ #loungeBar.guide .tabs button{padding:3px 0}
+}
+@media(max-height:495px){
+ .guideTitle{padding-bottom:2px}
+ .fishList button{padding:2px 5px}
+ .guideList.fishList{gap:2px}
+ .guideActions button{padding:4px 0}
+ .guideLinks button{padding:5px 0}
+ .hobbyList button{padding:2px 5px}
+}

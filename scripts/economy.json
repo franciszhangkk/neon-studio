@@ -1,0 +1,29 @@
+{
+  "activeProfile": "beta",
+  "profiles": {
+    "beta": {
+      "label": "测试快节奏（高自由度 · 6 幕经营主线）",
+      "social": { "cafe": 60, "roof": 90, "games": 150, "spa": 180 },
+      "leisure": { "cat": 60, "garden": 120, "scope": 80, "grill": 80 },
+      "life": {
+        "tux": 40, "cream": 60, "smoke": 80, "calico": 110,
+        "snowball": 140, "tabby": 180, "lihua": 200, "maine": 220,
+        "rain": 30, "snow": 60,
+        "lofi": 30, "piano": 50, "drift": 80
+      },
+      "storyGates": { "2": 50, "3": 100, "4": 180, "5": 280, "6": 400 }
+    },
+    "release": {
+      "label": "正式慢节奏（2~3 周稳步养成 · 6 幕经营主线）",
+      "social": { "cafe": 120, "roof": 200, "games": 360, "spa": 400 },
+      "leisure": { "cat": 120, "garden": 280, "scope": 160, "grill": 160 },
+      "life": {
+        "tux": 120, "cream": 180, "smoke": 240, "calico": 300,
+        "snowball": 360, "tabby": 440, "lihua": 520, "maine": 600,
+        "rain": 80, "snow": 160,
+        "lofi": 60, "piano": 120, "drift": 220
+      },
+      "storyGates": { "2": 80, "3": 150, "4": 300, "5": 480, "6": 680 }
+    }
+  }
+}

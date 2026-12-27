@@ -1,0 +1,154 @@
+#skyButton{flex:none;gap:5px;font-size:12px;font-weight:600;padding:6px 8px;white-space:nowrap;background:#0c1529;border:1px solid #94a7cc33}
+#skyButton:hover{border-color:#7bbadbaa}
+#skyButton svg,.skyTop>svg{height:18px;width:18px}
+#view.exhibiting :is(#mapActions,#overlay,#pan,#tutorial,#loungeBar){display:none!important}
+body:has(#view.exhibiting) #zones button.current{background:transparent;color:#aabed7;box-shadow:none}
+body:has(#view.exhibiting) #zones button[data-do=cabinet]{color:#ffdb9b;background:#513843;box-shadow:inset 0 0 0 1px #956440}
+#caseSlots{position:absolute;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);padding:0.75% .4%;z-index:1}
+#caseSlots button{margin:4%;border-radius:4px}
+#caseSlots button:hover{background:#ffe3a010;box-shadow:0 0 0 2px #ffd57699,0 0 24px #ffbc5133 inset}
+#caseSlots button:focus-visible{outline-color:#ffe6a2}
+#galleryDock,#skyDock{position:absolute;z-index:3;background:linear-gradient(150deg,#1b2844fa,#0d172cfc 70%);border:1px solid #a9c3e260;box-shadow:0 10px 36px #0307218a;border-radius:16px;padding:18px;overflow:auto;max-height:calc(100% - 24px);color:#e9f3ff;font-size:13px}
+#galleryDock{top:50%;transform:translateY(-50%);left:20px;width:min(30%,294px);border-color:#f3ca8079;background:linear-gradient(154deg,#342c43fa,#131e34fd 39%,#0c162afa)}
+#skyDock{top:12px;right:62px;width:286px}
+#skyDock .fromSky{font-size:12px;color:var(--teal);width:100%;margin-top:11px;padding:5px}
+.caseTitle,.skyTop,.relic,.relicProgress,.skyLabel,.caseNav,.skyChoices{display:flex;align-items:center;gap:7px}
+.caseTitle,.skyTop{padding-bottom:10px;border-bottom:1px solid #b8c8e529}
+.caseTitle h2{font-size:17px;color:#ffe4bb;letter-spacing:.7px}
+.caseTitle span{margin-left:auto;color:#dfc39a;font-size:12px;white-space:nowrap}
+.exitSky{flex:none;padding:4px;color:#bfcee5}
+.exitSky svg{height:16px;width:16px}
+.skyTop{font-size:14px}
+.relic{margin:14px 0 10px;gap:15px}
+.relic canvas{width:34%;height:auto;image-rendering:pixelated;border:1px solid #e9bc7045;background:radial-gradient(ellipse,#6f493f8f,#090d1faa);border-radius:10px}
+.relic strong{display:block;font-size:16px}
+.caseStars{display:block;margin-top:4px;font-size:17px;letter-spacing:4px;color:#ffd475;text-shadow:0 0 9px #ebad2777}
+.caseStars i{color:#506479;font-style:normal;text-shadow:none}
+#galleryDock h3{color:#ddeaff;font-size:14px;letter-spacing:.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0 0 4px;font-weight:650}
+#galleryDock p{font-size:12px;line-height:1.6;color:#b8c3d9}
+.relicProgress,.skyLabel,.caseNav{justify-content:space-between}
+.relicProgress,.skyLabel{font-size:12px;margin:13px 0 6px}
+.relicProgress span+span{color:#ffcf88}
+.relicLine{height:5px;border-radius:8px;overflow:hidden;background:#394760}
+.relicLine i{height:100%;display:block;background:linear-gradient(90deg,#ff9569,#ffe390)}
+.emptyCase{padding:20px 0 5px}
+.emptyCase b{display:block;margin-bottom:6px;font-size:15px}
+.caseNav{margin:13px 0 0;padding-bottom:11px;border-bottom:1px solid #b8c8e524;font-size:12px;font-variant-numeric:tabular-nums}
+.caseNav button{padding:6px 10px;background:#283857;color:#d8e7ff}
+.caseNav button:hover:enabled{background:#375277}
+.skyLabel b{font-size:13px}
+.skyLabel span{color:#aabdd3;font-size:11px}
+.skyChoices{gap:2px;border-radius:10px;background:#080f22;padding:3px}
+.skyChoices button{flex:1;color:#aabed9;font-size:12px;font-weight:550;border-radius:7px;padding:8px 0;white-space:nowrap}
+.skyChoices button.active{background:#1a414e;color:#8ff9e5;box-shadow:inset 0 0 0 1px #5dd8da38}
+.galleryPlay{width:100%;margin-top:16px;padding:10px;gap:8px;background:linear-gradient(120deg,#ffe2a8,#ffbd7e);color:#361f24;font-weight:700}
+.galleryPlay svg{width:16px;height:16px}
+.galleryPlay:hover{background:#ffebbd}
+.galleryDanger{width:100%;margin-top:8px;padding:7px 10px;font-size:12px;border-radius:9px;background:#3a1d2c;border:1px solid #f0829e4a;color:#ffb4c7}
+.galleryDanger:hover{background:#52243a}
+.achSummary{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin:6px 0 8px;padding-bottom:7px;border-bottom:1px solid #b8c8e524}
+.achSummary strong{font-size:13px;color:#ffe5b1}
+.achSummary span{font-size:11px;color:#a9bbd8}
+.achRelic.unlit canvas{border-color:#6f84aa44;background:radial-gradient(ellipse,#27314c99,#090d1fcc)}
+.achRelic.maxStar canvas{border-color:#65f4dd99;background:radial-gradient(ellipse,#1f5e68aa,#091021cc);box-shadow:0 0 16px #65f4dd38}
+.achRank{display:inline-block;margin-bottom:3px;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:700;letter-spacing:.3px;background:#2b3650;color:#a9bad4}
+.achRank.rank-1{background:#5d3927;color:#ffd0a6}
+.achRank.rank-2{background:#344c6a;color:#d8ecff}
+.achRank.rank-3{background:#684d17;color:#ffe48a}
+.achRank.rank-4{background:#155259;color:#7cffea;box-shadow:0 0 8px #65f4dd45}
+.achStars{letter-spacing:3px;font-size:16px}
+.achStars em.readyStar{font-style:normal;color:#ffdf7d;animation:achPulse 1.4s ease-in-out infinite}
+@keyframes achPulse{0%,100%{opacity:.45;text-shadow:0 0 4px #ffd26655}50%{opacity:1;text-shadow:0 0 12px #ffe078dd}}
+.achClaim{width:100%;margin:10px 0 4px;padding:9px 10px;border-radius:10px;font-size:12.5px;font-weight:750;background:linear-gradient(120deg,#ffe5aa,#ffbd72);color:#2d171c;box-shadow:0 4px 16px #ffbe5c44}
+.achClaim:hover{background:#ffefbf}
+.achMaxed{margin:9px 0 3px;padding:6px 10px;border-radius:8px;text-align:center;font-size:11.5px;font-weight:700;color:#82fae5;background:#133d4588;border:1px solid #65f4dd4a}
+.achHow{margin:3px 0 5px;padding:7px 9px;border-radius:8px;background:#101c33;border:1px solid #8eaad62c;font-size:12px!important;line-height:1.55!important;color:#dce8fc!important}
+.achQuote{margin:0 0 2px;font-size:11.5px!important;color:#9eb0cf!important;font-style:italic}
+.achLadder{display:grid;gap:5px;margin-top:9px}
+.achTierRow{display:grid;grid-template-columns:46px 1fr auto auto;align-items:center;gap:6px;padding:6px 8px;border-radius:8px;border:1px solid #2e405d;background:#101c31;font-size:11.5px}
+.achTierRow.lit{border-color:#65f4dd44;background:#102938}
+.achTierRow.ready{border-color:#ffd47088;background:linear-gradient(120deg,#302739,#172740)}
+.achTierRow.locked{opacity:.76}
+.achStarTag{font-size:11px;letter-spacing:1px;color:#ffd575}
+.achTierRow.locked .achStarTag{color:#6a7b97}
+.achTierName{color:#edf4ff;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.achTierRow small{font:600 11px ui-monospace,monospace;color:#b8cae4}
+.achTierState{font-style:normal;font-size:10.5px;font-weight:700;color:#8094b2;white-space:nowrap}
+.achTierRow.lit .achTierState{color:var(--teal)}
+.achTierRow.ready .achTierState{color:#ffd878}
+#caseSlots button.achSlot.claimable{box-shadow:inset 0 0 0 1px #ffd57666,inset 0 0 18px #ffbe4a22}
+@media(max-width:1170px){#skyButton span{display:none}header{gap:8px}#zones button{padding-inline:7px}.brand{font-size:14px}}
+@media(max-width:1030px){.brand{font-size:0}#galleryDock{left:12px}#skyButton{padding:4px}#zones button{padding-inline:5px}}
+@media(max-width:880px){
+ #galleryDock{padding:12px;width:31%;left:8px}
+ #skyButton{border:none}#connection{padding-inline:3px}
+ .relic{gap:9px}.relic strong{font-size:14px}
+ .caseTitle h2{font-size:14px}.caseNav button{padding:5px 6px}
+ .relicProgress,.caseTitle span,.skyChoices button{font-size:11px}
+ #zones{gap:1px}
+}
+@media(max-width:720px){header{gap:4px}#zones button{padding-inline:4px;font-size:11px}#project{max-width:54px}}
+@media(max-height:670px){
+ #galleryDock{padding:11px}
+ .relic{margin:8px 0}.relic canvas{width:25%}
+ .relicProgress,.skyLabel{margin:7px 0 4px}
+ .caseTitle{padding-bottom:4px}
+ .caseNav{margin-top:7px;padding-bottom:6px}
+ .galleryPlay{margin-top:9px;padding:7px}
+ .skyChoices button{padding-block:5px}
+}
+@media(max-height:562px){
+ #galleryDock{padding:7px 9px;max-height:calc(100% - 12px)}
+ #galleryDock .relicNote,.relicLine{display:none}
+ .relic{margin:5px 0}.relic canvas{width:48px}
+ .caseTitle h2,#galleryDock h3,.relic strong{font-size:13px}
+ #galleryDock h3{margin:0}
+ .relicProgress,.skyLabel{margin:4px 0;font-size:11px}
+ .skyLabel b{font-size:11px}.caseStars{margin-top:1px;font-size:13px}
+ .caseNav{margin-top:5px;padding-bottom:4px}
+ .caseNav button{padding:4px 6px;font-size:11px}
+ .skyChoices button{padding-block:4px;font-size:11px}
+ .galleryPlay{margin-top:6px;font-size:12px;padding:6px}
+}
+@media(prefers-reduced-motion:reduce){#caseSlots button{transition:none}}
+
+/* A second set of six exhibits uses the same cabinet lights and shelves. */
+.caseTabs{display:flex;gap:4px;padding:3px;margin:12px 0 8px;background:#0c1226a8;border:1px solid #88759942;border-radius:10px}
+.caseTabs button{flex:1;color:#b8bad2;padding:7px 0;font-size:12px;white-space:nowrap;border-radius:7px}
+.caseTabs .chosen{color:#ffe1ae;background:#593b43;box-shadow:inset 0 0 0 1px #e395605e}
+.caseTabs button:hover{color:#fff0c1;background:#81575c88}
+.printInfo{padding:12px 0 5px}
+.printNo,.printPlace{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;font-weight:600;color:#ffd497}
+.printNo{letter-spacing:1px;font-variant-numeric:tabular-nums}
+.printNo span{font-size:11px;color:#ff92ae;white-space:nowrap}
+.printInfo strong{display:block;font-size:20px;color:#fff0dc;font-weight:700;overflow-wrap:anywhere;margin:13px 0 6px}
+.printInfo time{display:block;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;color:#b9c9e8}
+.printPlace{margin-top:14px;color:#a8f2e3;flex-wrap:wrap}
+.printPlace span{color:#bbc6df;font-weight:500}
+#galleryDock .albumHint{font-size:11px;text-align:center;margin:10px 0 0;color:#a2b0ce}
+#caseSlots .shelfPrint{position:relative;display:grid;place-items:center;min-width:0;min-height:0;background:none;box-shadow:none;padding:0}
+.shelfPrint canvas{position:absolute;top:12%;left:7%;width:86%;height:auto;filter:drop-shadow(0 4px 1px #190e25bd);transform:rotate(-4deg);transition:transform .16s}
+.shelfPrint:nth-child(2n) canvas{transform:rotate(4deg)}
+.shelfPrint:nth-child(3n) canvas{transform:rotate(-2deg)}
+.shelfPrint.chosen canvas{filter:drop-shadow(0 1px 8px #ffc25699) drop-shadow(0 4px 1px #190e25bd)}
+#caseSlots .shelfPrint:is(:hover,:focus-visible) canvas{transform:translateY(-4%) scale(1.08)}
+#printViewer{position:absolute;inset:0 0 0 32%;z-index:2;pointer-events:none;container-type:size}
+#printViewer:not([hidden]){display:grid;place-items:center;background:radial-gradient(ellipse at center,#281333d9 0%,#100b22d9 45%,transparent 78%)}
+#printViewer .largePrint{width:min(81%,94cqh,680px);padding:0;pointer-events:auto;transform:rotate(-3deg);filter:drop-shadow(0 15px 20px #09062099)}
+.largePrint canvas{width:100%;height:auto}
+#friendSignal button{pointer-events:auto;background:#5c3549;color:#ffe5ae;font-size:12px;white-space:nowrap;line-height:16px;padding:2px 6px;border-radius:5px}
+#friendSignal button:hover{background:#965564}
+@media(max-width:800px){
+ .printInfo strong{font-size:16px}
+ #galleryDock:has(.printInfo) .caseNav button{font-size:11px;padding:6px 4px}
+ #friendSignal:has(button) strong{display:none}
+}
+@media(prefers-reduced-motion:reduce){.shelfPrint canvas{transition:none}}
+@media(max-height:562px){
+ .caseTabs{margin:5px 0;padding:2px}
+ .caseTabs button{padding:4px 0;font-size:11px}
+ #galleryDock .caseNav{margin-top:4px;padding-bottom:3px}
+ #galleryDock .printInfo{padding:6px 0 4px}
+ #galleryDock .relic{margin:3px 0}
+ #galleryDock .skyLabel{margin:3px 0}
+}

@@ -1,0 +1,58 @@
+#wishButton,.panelTitle .wishShortcut{color:#ffb6ca;position:relative}
+#wishButton.hasNews::after,.wishShortcut.hasNews::after{content:"";position:absolute;top:0;right:0;height:7px;width:7px;border:1px solid #331f40;background:#ffcf79;box-shadow:0 0 9px #ffc164;border-radius:50%}
+.wishBook{display:grid;gap:10px;line-height:1.55;font-size:13px}
+.wishBook h3{margin:2px 0;font-size:14px;color:#ffe5b1}
+.wishBook p{font-size:13px;line-height:1.6;color:#dceaff;margin:4px 0 0}
+.wishBook .wishHint{margin:0;color:#b4c8e0;font-size:12px}
+.wishNote{border:1px solid #39506d;border-radius:13px;padding:12px;background:linear-gradient(120deg,#203450,#172a45)}
+.wishNote.pinned{border-color:#dd9fb589;background:linear-gradient(125deg,#492d4d,#203253 87%)}
+.wishVoice{display:flex;gap:11px;font-size:12px;color:#b2cce7}
+.wishVoice strong{font-size:14px;color:#ffccdc}
+.wishRole{display:inline-block;margin-left:6px;font-size:10px;color:#a8c3d8;border:1px solid #7895b44a;border-radius:4px;padding:1px 4px;vertical-align:middle}
+.wishIntro{margin:0 0 14px;padding:13px;border:1px solid #698bc342;border-radius:12px;background:#75aaff09;line-height:1.6}
+.wishIntro>span{font-size:11px;color:#ffbed4}
+.wishIntro h3{margin:4px 0;font-size:16px;color:#eef5ff}
+.wishIntro p{font-size:12px;color:#bbccde;margin:0}
+.wishIntro .wishStoryLink{margin-top:7px;padding:6px 0;background:none;color:var(--teal);font-size:12px}
+.wishBook .wishRoute{margin-top:9px;color:#a9e8df;font-size:12px}
+.wishVoice .portrait{width:46px;height:46px}
+.wishMeter,.wishActions,.wishChapter{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:10px;color:#bbe1ef;font-size:12px}
+.wishMeter{flex-wrap:wrap}
+.wishActions{flex-wrap:wrap;justify-content:flex-start}
+.wishMeter b,.wishGift{color:#ffdb96;font-size:13px}
+.wishTrack{background:#0e172e;height:6px;border-radius:5px;overflow:hidden;margin:8px 0 13px}
+.wishTrack i{display:block;height:100%;background:linear-gradient(90deg,#ff90bc,#ffd18b)}
+.wishBook button{border-radius:8px}
+.wishBook .primary,.wishBook .secondary{padding:8px 5px;font-size:13px}
+.wishBook .wishSelect{color:#89f6dc;border:1px solid #62ddc64d;background:#3fd6ba0f;padding:6px 10px}
+.wishBook .wishSelect:hover{background:#3fd6ba26}
+.wishBook .wishChapter{width:100%;background:none;padding:2px 0;margin:0;flex-wrap:wrap}
+.wishChapter b{font-size:14px;color:#f6f7ff}
+.wishChapter em{font-style:normal;color:#83f5d9}
+.wishChapter:hover em{color:#fff}
+.wishRecipe,.wishStamps{display:flex;flex-wrap:wrap;gap:5px;color:#a0eedf;font-size:12px}
+.wishRecipe,.wishGift,.wishNote>button.primary,.wishNote>button.secondary{margin-top:10px}
+.wishRecipe span,.wishStamps span{padding:2px 7px;border-radius:5px;background:#70e3d713}
+.wishBook .wishLink{width:100%;font-size:12px;color:#acc6dc;margin:6px 0 0;padding:7px;border:1px dashed #98cdeb52}
+#wishScene{width:100%;display:block;margin:12px 0 8px;border-radius:9px;image-rendering:pixelated}
+.growthCard{margin:0 0 12px;padding:12px 13px;border-radius:12px;border:1px solid #65f4dd38;background:linear-gradient(125deg,#132c3d,#132139)}
+.growthHead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.growthHead>div{display:flex;align-items:center;gap:7px}
+.growthHead strong{font-size:14px;color:#eef6ff}
+.growthHead small{font-size:11px;color:#9fd8d2}
+.growthBadge{font:700 11px ui-monospace,monospace;padding:2px 6px;border-radius:6px;background:var(--teal);color:#062328}
+.growthBar{height:6px;border-radius:5px;background:#091426;overflow:hidden;margin:9px 0}
+.growthBar i{display:block;height:100%;background:linear-gradient(90deg,#65f4dd,#ffd173)}
+.growthStats{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:#b2c7df}
+.dailyWrap{display:grid;gap:8px}
+.dailyHead{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.dailyHead h3{margin:0;font-size:13px;color:#ffe5b1}
+.dailyHead span{font-size:11px;color:var(--muted)}
+.dailyRow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 12px;border-radius:11px;border:1px solid #354d6b;background:#172740}
+.dailyRow.done{opacity:.72;border-color:#2a4e50;background:#112434}
+.dailyRow strong{font-size:13px;color:#eff5ff}
+.dailyRow strong em{font-style:normal;font-size:11px;color:var(--gold);margin-left:5px}
+.dailyRow p{font-size:11.5px;color:#a7bdd6;margin:3px 0 0}
+.dailyRow .dailyClaim,.dailyRow .dailyGo{width:auto;flex:none;padding:7px 11px;font-size:12px;white-space:nowrap}
+.dailyDone{flex:none;font-size:12px;font-weight:600;color:var(--teal);padding:4px 6px}
+@media(max-width:760px){#floorTools #wishButton{font-size:0;gap:0}#floorTools #wishButton svg{width:15px}}

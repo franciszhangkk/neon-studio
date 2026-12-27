@@ -1,0 +1,59 @@
+/* The tag stays within the two-seat pitch. Preserve the existing pointer,
+   click target and position above the monitor. Gold is reserved for alerts. */
+#overlay .label.working{
+ --ink:color-mix(in srgb,var(--accent) 77%,white);
+ padding:2px 3px 2px 5px;gap:3px;line-height:15px;font-size:11px;letter-spacing:0;
+ border-radius:8px;border-color:color-mix(in srgb,var(--accent) 69%,#142240);
+ background:#0a1429f7;box-shadow:0 2px 0 #070b1c88,0 2px 8px #03081752;
+}
+#overlay .working:is(:hover,:focus-visible){border-color:var(--ink);background:#1b2b45}
+.working .workText{
+ padding:0 3px;border-radius:5px;color:var(--ink);font-weight:600;
+ background:color-mix(in srgb,var(--accent) 15%,#0d172b);
+ animation:workChanged .32s ease-out;
+}
+/* Two square eyes and rosy cheeks, no emoji or additional image assets. */
+.workFace{
+ position:relative;width:13px;height:10px;margin:0 1px 0 0;
+ background:linear-gradient(#ff9da4 0 0) left 6px/3px 2px no-repeat,
+            linear-gradient(#ff9da4 0 0) right 6px/3px 2px no-repeat;
+}
+.workFace:before,.workFace:after{content:"";position:absolute;background:var(--ink)}
+.workFace:before{
+ top:1px;left:2px;width:2px;height:4px;box-shadow:7px 0 var(--ink);
+ animation:workBlink 5.7s steps(1) infinite;
+}
+.workFace:after{top:6px;left:5px;width:3px;height:1px;box-shadow:-1px -1px var(--ink),1px -1px var(--ink)}
+.working:nth-child(3n) .workFace:before{animation-delay:-1.6s}
+.working:nth-child(3n+1) .workFace:before{animation-delay:-3.3s}
+.working:nth-child(5n) .workFace:before{animation-delay:-4.4s}
+@keyframes workBlink{0%,96%{transform:scaleY(1)}94%{transform:scaleY(.25)}}
+@keyframes workChanged{from{transform:translateY(1px);filter:brightness(1.35)}to{transform:translateY(0)}}
+#overlay .working:is([data-size=slim],[data-size=brief],[data-size=short],[data-size=mini]){
+ gap:3px;padding:1px 2px 1px 4px;line-height:13px;font-size:10px;border-radius:6px
+}
+.working:not([data-size=full]) .workFace{display:none}
+.working:not([data-size=full]) .workText{padding:0 3px}
+#overlay.compact .label.working[data-size=mini]{padding:0 3px;gap:2px}
+.working[data-size=mini] .workText{padding:0;background:none}
+/* A short delay prevents popovers flashing while crossing a room. */
+#overlay .working:is(:hover,:focus-visible,.tracking){z-index:1}
+#overlay .working:before{
+ content:attr(data-history);position:absolute;pointer-events:none;left:calc(50% + var(--shift));bottom:calc(100% + 5px);
+ width:134px;box-sizing:border-box;transform:translateX(-50%);padding:7px 10px;
+ border:1px solid color-mix(in srgb,var(--accent) 50%,#112037);border-radius:10px;
+ color:#eff6ff;background:#0a152afc;box-shadow:0 4px 16px #050d2480;
+ font-size:12px;font-variant-numeric:tabular-nums;line-height:18px;text-align:left;
+ font-weight:500;white-space:pre;opacity:0;visibility:hidden;
+}
+#overlay .working:is([data-size=brief],[data-size=short],[data-size=mini]):before{
+ width:148px;
+ content:attr(data-say) "\A" attr(data-history);
+}
+#overlay .working.traceBelow:before{top:calc(100% + 6px);bottom:auto}
+#overlay .working:is(:hover,:focus-visible,.tracking):before{
+ visibility:visible;opacity:1;transition:visibility 0s .38s,opacity .15s .38s;
+}
+@media(prefers-reduced-motion:reduce){
+ .workFace:before,.working .workText{animation:none}
+}

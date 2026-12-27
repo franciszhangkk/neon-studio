@@ -1,0 +1,42 @@
+/* Global navigation: workspace, viewpoint, progress, ambience, utilities. */
+.appHeader{gap:10px}
+.workspaceIdentity{display:flex;align-items:center;gap:12px;min-width:0;flex:1}
+.workspaceIdentity #project{min-width:40px;max-width:100%}
+#lifeProgress,#ambienceControls{display:flex;align-items:center;flex:none;gap:2px;padding:3px;border:1px solid #30435e;border-radius:11px;background:#0a1425}
+#lifeProgress button{min-height:32px;padding:6px 12px;font-size:13px;white-space:nowrap}
+#lifeProgress #storyButton{color:var(--teal)}
+#lifeProgress #wishButton{color:#ffb6ca;position:relative}
+#ambienceControls #lifeAudio,#ambienceControls #skyButton{border:0;box-shadow:none;background:none;width:34px;height:32px;padding:6px;border-radius:7px}
+#ambienceControls #skyButton span{display:none}
+.appHeader>.spacer{display:none}
+#duplexMenu>summary{padding:8px 10px}
+#duplexMenu #zones{display:block;width:304px;max-width:calc(100vw - 24px);padding:12px;right:0;top:calc(100% + 10px);border:1px solid #3b506c;border-radius:14px;max-height:calc(100vh - 130px)}
+#duplexMenu:not([open]) #zones{display:none}
+#zones .menuSection+section{border-top:1px solid var(--line);margin-top:8px;padding-top:8px}
+#zones .menuSection h3{margin:0 0 6px;padding:0 6px;color:var(--muted);font-size:10px;letter-spacing:1px}
+#zones .menuSection>div,#zones .demoLinks{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#duplexMenu #zones button,#duplexMenu #zones button:nth-last-child(-n+3){justify-content:flex-start;text-align:left;padding:9px 8px;font-size:12px;line-height:1.4;color:#dce8f8;background:none;white-space:normal;border:0}
+#duplexMenu #zones button:hover,#duplexMenu #zones button:focus-visible{background:#25445b;color:var(--teal)}
+#duplexMenu #zones #guideButton{color:var(--teal)}
+#duplexMenu #demoMenu{margin-top:9px;padding-top:9px;border-top:1px solid var(--line)}
+#duplexMenu #demoMenu>summary{display:flex;justify-content:space-between;border:0;background:none;padding:7px 5px;font-size:12px;color:#c0cce0;cursor:pointer}
+#demoMenu>summary span{font-size:10px;color:var(--muted)}
+#demoMenu:not([open]) .demoLinks{display:none}
+#duplexMenu #demoMenu .demoLinks button{font-size:11px;color:#9eb8d5}
+@media(max-width:1350px){.workspaceIdentity .brand{display:none}.workspaceIdentity .divider{display:none}}
+@media(min-width:901px) and (max-width:1100px){.appHeader{gap:7px}#duplexViews button{padding-inline:8px}#lifeProgress button{padding-inline:9px}}
+@media(max-width:900px){
+ body{grid-template-rows:92px minmax(0,1fr) 70px}
+ header.appHeader{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;grid-template-rows:38px 38px;gap:4px 8px;padding:5px 12px}
+ .workspaceIdentity{grid-row:1;grid-column:1;margin-left:84px;min-width:0}
+ .workspaceIdentity #project{min-width:0;max-width:100%;font-size:12px}
+ #connection{grid-row:1;grid-column:2}
+ #duplexMenu{grid-row:1;grid-column:3}
+ #wallet{grid-row:1;grid-column:4;justify-self:end;padding:6px 9px;font-size:14px}
+ #duplexViews{grid-row:2;grid-column:1;justify-self:start}
+ #duplexViews button{font-size:12px;padding:7px 10px}
+ #lifeProgress{grid-row:2;grid-column:2 / 4;justify-self:end}
+ #lifeProgress button{font-size:12px;padding-inline:10px}
+ #ambienceControls{grid-row:2;grid-column:4;justify-self:end}
+ #duplexMenu #zones{position:fixed;top:48px;right:12px;max-height:calc(100vh - 140px)}
+}

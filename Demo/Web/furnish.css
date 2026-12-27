@@ -1,0 +1,109 @@
+/* The shop keeps the floor in view while its catalogue scrolls on its own. */
+#panel.floorPanel:has(.floorStore){
+  inset:12px;margin:auto;width:min(1120px,calc(100% - 24px));height:min(735px,calc(100% - 24px));
+  padding:0 18px 16px;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr);
+  background:linear-gradient(130deg,#1b304e,#101c33 42%,#111d33);box-shadow:0 0 0 100vw #04081788,0 12px 35px #030b1b88
+}
+#panel:has(.floorStore) .panelTitle{background:none;margin:0;grid-area:1/1;padding:9px 0}
+#panel:has(.floorStore) .shopTabs{grid-area:1/1;align-self:center;justify-self:center;width:46%;margin:0;z-index:4}
+#panel:has(.floorStore) .shopTabs button{padding:6px 0}
+.floorStore{display:grid;grid-template-columns:minmax(0,1fr) minmax(236px,34%);grid-template-rows:auto minmax(0,1fr);gap:12px 18px;min-height:0}
+.floorStore .floorTabs{grid-column:1/-1;margin-top:12px;gap:8px}
+.floorStore .floorTabs button{flex-direction:row;gap:7px;padding:9px 0;font-size:13px}
+.floorTabs svg{height:12px;color:#8ca9cc}
+.studioBench,.stock{display:flex;flex-direction:column;min-width:0;min-height:0}
+.benchTop,.benchFoot,.stockTop,.pieceInfo>div,.buyRow,.benchTop span{display:flex;align-items:center;gap:9px}
+.benchTop,.stockTop{min-height:35px;margin-bottom:10px}
+.benchTop strong,.pieceInfo strong{font-size:17px;letter-spacing:.4px}
+.benchTop small,.benchFoot small{font-size:12px;color:#99b5d3}
+.benchTop span{margin-left:auto;color:#ffda92;font-size:14px;font-weight:600;gap:5px}
+.benchTop svg{width:17px;height:17px}
+.placeScene{position:relative;flex:auto;min-height:0;overflow:hidden;border:1px solid #536d90;border-radius:12px;background:#0c162c}
+.placeScene>canvas,.placePoints{position:absolute;inset:0;width:100%;height:100%}
+.placePoints button{position:absolute;transform:translate(-50%,-50%);width:clamp(24px,3.5vw,50px);aspect-ratio:1;border-radius:50%;touch-action:none}
+.placePoints button::after{content:"";width:10px;height:10px;border-radius:50%;background:#d7fff6;box-shadow:0 0 0 2px #12253a,0 0 0 4px #5bf3d598,0 0 11px 3px #00f7d866}
+.placePoints button.taken::after{background:#ffc96d;box-shadow:0 0 0 2px #12253a,0 0 0 4px #ffdd8377;align-self:flex-end}
+.placePoints button:is(.target,.snap,:hover,:focus-visible){cursor:grab;outline:2px dashed #8affea;background:#54ffdc12;box-shadow:0 0 0 3px #10294188;z-index:1}
+.placePoints button.target::after{display:none}
+.placePoints button.target:active{cursor:grabbing}
+.benchFoot{min-height:38px;border-bottom:1px solid var(--line)}
+.benchFoot small{margin-right:auto}
+.benchFoot .sparked{color:#ffd47c}
+.benchFoot button,.pieceInfo button{padding:5px;font-size:12px;color:#88e7dd}
+.benchFoot .earnDay{color:#b0c5df}
+.pieceInfo{padding:12px 0}
+.pieceInfo p{margin:4px 0 0;line-height:1.5;color:#c2d5ea;font-size:13px}
+.pieceInfo em{font-size:11px;color:#ffe0a1;background:#483747;border-radius:5px;padding:3px 6px;font-style:normal}
+.pieceInfo .seeBefore{margin-left:auto}
+.buyRow .takePiece{flex:none;width:22%;border:1px solid #516c8e;padding:10px;color:#d2e5fb}
+.buyRow .primary{min-width:0;flex:1}
+.stock{border-left:1px solid var(--line);padding-left:16px}
+.stockTop{background:#0b162c;border-radius:9px;gap:3px;padding:3px}
+.stockTop button{flex:1;font-size:12px;height:29px;color:#abbed9;border-radius:6px}
+.stockGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow-y:auto;scrollbar-width:thin;align-content:start;padding:1px}
+.pieceTile{display:flex;flex-direction:column;gap:3px;padding:7px 1px;background:linear-gradient(#223857,#182943);border:1px solid #344e6b;border-radius:11px;min-height:95px;font-size:13px}
+.pieceTile small{font-size:11px;color:#ffdb8c}
+.pieceTile.owned small{color:#8fe8d9}
+.pieceTile canvas{width:44px;height:44px}
+.pieceTile .fixtureArt{border-radius:7px;outline:1px solid #ffffff33}
+.placePoints .target canvas{position:absolute;width:120%;height:120%;pointer-events:none}
+.placePoints button.taken::after{width:6px;height:6px;box-shadow:0 0 0 1px #182030,0 0 0 2px #ffd67985}
+.emptyShelf{grid-column:1/-1;color:#abc1dc;font-size:13px;padding:15px 4px}
+@media(min-width:1000px){.stockGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-height:675px),(max-width:790px){
+ #panel.floorPanel:has(.floorStore){inset:5px;width:calc(100% - 10px);height:calc(100% - 10px);padding:0 10px 9px}
+ #panel:has(.floorStore) .panelTitle{font-size:14px;padding:3px 0}
+ #panel:has(.floorStore) .shopTabs{width:51%}
+ #panel:has(.floorStore) .shopTabs button{font-size:11px;padding:4px 0}
+ .floorStore{grid-template-columns:minmax(0,1fr) minmax(181px,32%);gap:5px 10px}
+ .floorStore .floorTabs{margin-top:5px;gap:5px}
+ .floorStore .floorTabs button{padding:5px 0;gap:4px;font-size:12px}
+ .benchTop,.stockTop{min-height:25px;margin-bottom:5px}
+ .stockTop button{height:20px;font-size:11px}
+ .benchTop strong,.pieceInfo strong{font-size:14px}
+ .benchFoot{min-height:26px;gap:3px}
+ .benchFoot button,.benchFoot small,.pieceInfo p,.benchTop small{font-size:11px}
+ .pieceInfo{padding:4px 0}
+ .pieceInfo p{margin:1px 0 0;line-height:15px}
+ .pieceInfo button{padding:3px 5px}
+ .buyRow button{padding:6px 3px!important;font-size:12px}
+ .stock{padding-left:8px}
+ .stockGrid{gap:5px}
+ .pieceTile{font-size:11px;min-height:77px;gap:2px;padding:4px 0}
+ .pieceTile canvas{width:36px;height:36px}
+}
+@media(max-height:520px){
+ .benchTop small{display:none}
+ .pieceInfo{display:flex;align-items:center;gap:6px;min-height:36px}
+ .pieceInfo>div{flex:none;gap:4px}
+ .pieceInfo em{display:none}
+ .pieceInfo p{margin-left:auto;max-width:60%}
+ .placePoints button{width:19px}
+ .placePoints button::after{width:6px;height:6px}
+ .placePoints button.taken::after{width:4px;height:4px}
+ .pieceInfo p{font-size:10px}
+}
+/* Three full-size activity areas share one floor plan. */
+.stockGrid.bigStock{grid-template-columns:1fr;gap:10px}
+.bigStock .pieceTile{display:grid;grid-template-columns:62px 1fr;grid-template-rows:1fr 1fr;text-align:left;justify-items:start;gap:5px 12px;padding:11px 14px;min-height:84px}
+.bigStock .pieceTile .fixtureArt{grid-row:1/3;width:60px;height:60px}
+.bigStock .pieceTile span{font-size:15px;font-weight:620;align-self:end}
+.bigStock .pieceTile small{align-self:start;font-size:12px}
+.bigStock .chosen small{color:#9cffef}
+.deckNote{padding:10px 5px;color:#b4c9e2;line-height:1.7;font-size:13px}
+.placePoints.deckPoints button{width:max(56px,var(--pad));height:max(32px,calc(var(--pad)*.52));border-radius:9px;display:flex;align-items:flex-start;aspect-ratio:auto;cursor:pointer}
+.placePoints.deckPoints button::after{display:none}
+.placePoints.deckPoints button::before{content:attr(data-label);font-size:12px;line-height:1;color:#dcefff;position:absolute;top:-9px;transform:translateY(-100%);border-radius:7px;padding:6px 9px;border:1px solid #96bcddbf;box-shadow:0 3px 8px #0309196b;background:#0a1934e8;white-space:nowrap}
+.placePoints.deckPoints button.target{cursor:grab;background:transparent;outline:none;box-shadow:none}
+.placePoints.deckPoints button.target::before,.placePoints.deckPoints button:hover::before,.placePoints.deckPoints button.snap::before{background:#72f8d4;color:#132538;font-weight:650;border-color:#bdfff5}
+.placePoints.deckPoints button.target canvas{width:auto;height:100%;border-radius:9px}
+@media(max-width:790px),(max-height:615px){
+ .stockTop button{white-space:nowrap;min-width:0}
+ .stockGrid.bigStock{gap:6px}
+ .bigStock .pieceTile{grid-template-columns:40px auto;padding:6px;gap:1px 7px;min-height:54px}
+ .bigStock .pieceTile .fixtureArt{width:40px;height:40px}
+ .bigStock .pieceTile span{font-size:12px}
+ .bigStock .pieceTile small,.deckNote{font-size:11px}
+ .deckNote{padding:4px 0}
+ .placePoints.deckPoints button::before{padding:4px 6px;top:-2px;font-size:10px}
+}

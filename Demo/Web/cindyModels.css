@@ -1,0 +1,29 @@
+/* The red team uses the same selection controls as the mint Gemini team. */
+.cindyLink{background:#28334e}
+.cindyLink:hover{background:#3a425f}
+.cindyLink svg{flex:none;width:15px;height:15px}
+.cindyLink b{font:550 12px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+.cindyLink b,.cmCurrent b{color:#ffb3bc}
+.cmCurrent{background:linear-gradient(110deg,#302339,#232440);border:1px solid #ff96ab38}
+.cmCurrent b{font:600 13px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+.cindyLink small,.cmCurrent small{display:block;color:#c8c5e6;font-size:11px;line-height:1.55;font-weight:400;margin-top:3px}
+.cmPick{gap:6px;font-size:13px;margin:2px 0 0;padding-inline:0}
+.cmPick svg{width:14px;height:14px}
+.cmBusy{font-size:12px;color:var(--teal)}
+.cmFilters{position:sticky;top:56px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(100px,1fr);gap:7px;background:#14223b;padding:10px 0 9px;margin-top:4px;z-index:1}
+.cmFilters input,.cmFilters select{color:#f2f6ff;color-scheme:dark;font:inherit;font-size:13px;max-width:100%;width:100%;min-width:0;padding:8px 10px;border:1px solid #4c6285;border-radius:9px;background:#091225;text-overflow:ellipsis}
+.cmFilters input{-webkit-appearance:none;user-select:text;-webkit-user-select:text}
+.cmFilters input::placeholder{color:#a3b4cc}
+.cmFilters input:focus,.cmFilters select:focus{outline:2px solid #74eed9;outline-offset:-2px}
+.cmCount{color:var(--muted);font-size:12px;min-height:30px}
+.cmCount .link{margin:0;padding:5px 0}
+.cmCard{background:#182841;padding:12px;border:1px solid #314560;border-radius:11px;margin-bottom:10px;overflow-wrap:anywhere}
+.cmTitle{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;line-height:1.45}
+.cmTitle span{font-size:11px;background:#16504e;color:#88f6de;padding:2px 6px;border-radius:5px;white-space:nowrap}
+.cmCard code{display:block;margin:3px 0 6px;color:#b5c8e3;font:11px/1.5 ui-monospace,monospace;user-select:text;-webkit-user-select:text}
+.cmCard p{line-height:1.6;font-size:12px}
+.cmCard p b{color:#ffbdc6;font-weight:500}
+.cmSelected{border-color:#64e4d0;background:linear-gradient(120deg,#143b46,#192841)}
+.cmEfforts{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.cmEfforts .gmChoice{flex:1 1 auto;min-width:50px;padding:8px 10px;font-size:12px}
+@media(max-width:840px){.cmFilters input,.cmFilters select{font-size:12px;padding:7px}}

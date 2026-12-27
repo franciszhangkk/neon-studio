@@ -1,0 +1,117 @@
+#storyCampaign{position:fixed;right:18px;bottom:86px;width:min(440px,calc(100vw - 36px));max-height:calc(100vh - 158px);overflow:auto;z-index:48;background:linear-gradient(150deg,#17243bf5,#10182cfb);border:1px solid #8caaff55;border-radius:18px;padding:20px;box-shadow:0 18px 70px #0008;line-height:1.65;backdrop-filter:blur(14px)}
+#storyCampaign[hidden]{display:none}
+#storyCampaign .storyTop{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:17px}
+#storyCampaign .storyTop span{color:var(--teal);font-size:11px;letter-spacing:1px}
+#storyCampaign h2{font-size:18px;line-height:1.4;margin:4px 0}
+#storyCampaign p{margin:4px 0 0}
+#storyCampaign .storyTop p{color:var(--muted);font-size:12px}
+#storyCampaign button{padding:9px 12px;font-size:13px;min-height:38px;flex-shrink:0}
+#storyCampaign .storyPrimary{background:var(--teal);color:#102333;font-weight:650}
+#storyCampaign .storySecondary{background:#a3b8e519;color:#d3e1fa}
+#storyCampaign .storyActions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+#storyCampaign .storyChoices{display:grid;gap:10px;margin-top:18px}
+#storyCampaign .storyChoices button{display:flex;align-items:flex-start;flex-direction:column;text-align:left;gap:4px;padding:13px 15px}
+#storyCampaign small{display:block;font-size:11px;font-weight:400;opacity:.8}
+#storyCampaign .storyGoal{font-size:12px;color:var(--gold);margin-bottom:15px}
+#storyCampaign .storyLine{display:flex;align-items:flex-start;gap:10px;margin:13px 0}
+#storyCampaign .storyLine .portrait{flex:0 0 38px;width:38px;height:42px;border-radius:9px;background:#b4bcf014}
+#storyCampaign .storyLine .portrait canvas{width:38px;height:42px;image-rendering:pixelated}
+#storyCampaign .storyLine b{font-size:11px;color:var(--teal)}
+#storyCampaign .storyLine p{font-size:14px;line-height:1.8;color:#eff3ff}
+#storyCampaign .storyNarrator p{font-size:12px;color:#aebed5}
+#storyCampaign .storyOwned{border-left:3px solid var(--teal);padding:9px 12px;background:#65f4dd0b;font-size:12px;margin:15px 0}
+#storyCampaign .storySmall{font-size:11px;color:var(--muted);margin-top:14px}
+#storyCampaign .storyLetter{padding:15px;background:#eadba60c;border:1px solid #eadba62c;border-radius:12px;margin:12px 0;color:#f0e2bf}
+#storyCampaign .storyLetter b{font-size:12px;color:var(--gold)}
+#storyCampaign .storyChapters{display:grid;gap:6px;margin-top:18px}
+#storyCampaign .storyVignettes{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+#storyCampaign .storyVignettes h3{margin:0 0 8px;font-size:12px;color:var(--teal);letter-spacing:.5px}
+#storyCampaign .storyChapter{display:flex;align-items:center;gap:11px;padding:10px 0;border-bottom:1px solid var(--line)}
+#storyCampaign .storyChapter>span:first-child{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+#storyCampaign .storyChapter>div{flex:1;min-width:0}
+#storyCampaign .storyChapter b{font-size:13px}
+#storyCampaign .storyChapter small{color:var(--muted)}
+#storyCampaign .storyLater{font-size:10px;color:var(--muted)}
+#storyCampaign .storyChapter.later{opacity:.55}
+#storyCampaign .storyChapter.locked small{color:#ffd89b}
+#storyCampaign .storyError{color:#ffbda9;padding:10px 0;font-size:12px}
+#storyCampaign .storyNote,#storyCampaign .storySaving{font-size:12px;color:var(--teal);padding:10px 0}
+#storyCampaign .storyPhoto{display:block;width:190px;height:190px;max-width:100%;margin:15px auto 0}
+#storyCampaign .storyEncounter{display:block;width:100%;height:auto;margin:15px 0 0;border-radius:10px;image-rendering:pixelated}
+#storyButton{white-space:nowrap;font-size:13px;gap:6px}
+#storyButton.storyNews:before{content:'';width:6px;height:6px;border-radius:50%;background:var(--teal)}
+@media(max-width:760px){#storyCampaign{right:10px;bottom:79px;width:calc(100vw - 20px);max-height:60vh;padding:16px}#storyCampaign h2{font-size:16px}}
+@media(prefers-reduced-motion:reduce){#storyCampaign *{scroll-behavior:auto;transition:none}}
+
+/* Dialogue stays with its speaker; every forward action has one fixed home. */
+#storyCampaign.performing{left:50%;right:auto;top:70px;bottom:82px;transform:translateX(-50%);width:min(1080px,calc(100vw - 32px));max-height:none;padding:0;display:flex;flex-direction:column;overflow:hidden;background:#101b2e;box-shadow:0 12px 55px #0009}
+#storyCampaign.performing[hidden]{display:none}
+#storyCampaign.performing .storyTop{padding:11px 18px;margin:0;align-items:center;border-bottom:1px solid #88b4dd26;flex:none}
+#storyCampaign.performing .storyTop h2{font-size:15px;margin:1px 0 0}
+#storyCampaign.performing .storyTop span{font-size:10px;letter-spacing:.7px}
+#storyCampaign.performing .storyTop button{min-height:30px;padding:5px 11px;font-size:12px}
+#storyCampaign .storySet{position:relative;flex:1;min-height:140px;overflow:hidden;background:#111c31}
+#storyCampaign .storyStageCanvas{position:absolute;left:0;top:0;display:block;width:100%;height:100%;image-rendering:pixelated}
+#storyCampaign[data-speech=subtitle] .storyStageCanvas{height:calc(100% - var(--caption-height,70px))}
+#storyCampaign .storySceneLabel{position:absolute;top:10px;left:14px;padding:3px 9px;border-radius:7px;background:#0b172cc7;color:#cbdded;font-size:10px;pointer-events:none}
+#storyCampaign .storySet [data-story=settle]{position:absolute;right:12px;top:9px;min-height:27px;padding:4px 8px;font-size:10px;background:#102038c9;color:#c4d6e6;border:1px solid #a5c6eb25}
+#storyCampaign .storySceneFooter{position:relative;flex:0 1 auto;min-height:66px;max-height:48%;display:flex;flex-direction:column;overflow:hidden;background:linear-gradient(110deg,#17263a,#112031);border-top:1px solid #7ca5cb36}
+#storyCampaign .storyContext{min-height:0;overflow:auto;padding:0 20px;overscroll-behavior:contain}
+#storyCampaign .storyContext:empty{display:none}
+#storyCampaign .storyControlBar{display:flex;align-items:center;gap:14px;flex:none;padding:12px 20px;border-top:1px solid #8caacc1c}
+#storyCampaign .storyControlBar> .storySecondary{width:80px;min-height:38px;padding:7px 10px}
+#storyCampaign .storyLineCount{flex:1;color:#9eb2c9;font-size:11px;font-variant-numeric:tabular-nums;text-align:center}
+#storyCampaign button.storyAdvance{display:flex;align-items:center;justify-content:space-between;gap:12px;width:240px;height:42px;min-height:42px;padding:8px 14px;white-space:nowrap}
+#storyCampaign .storyAdvance span{flex:1;text-align:center}
+#storyCampaign .storyAdvance kbd{font:14px ui-monospace,monospace;line-height:20px;width:24px;border:1px solid #10233344;border-radius:5px;opacity:.7}
+#storyCampaign .storyChapter .storyAdvance{width:auto;min-width:112px}
+#storyCampaign button:focus-visible{outline:2px solid #d5fff5;outline-offset:3px}
+#storyCampaign .storyTools{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0}
+#storyCampaign .storyTools:empty{display:none}
+#storyCampaign .storyTools button{font-size:12px;min-height:32px;padding:5px 10px}
+#storyCampaign .storyPhotoReview{display:flex;align-items:center;gap:12px;padding:8px 0}
+#storyCampaign .storySubtitle{position:absolute;box-sizing:border-box;width:min(330px,calc(100% - 24px));padding:10px 14px;border:1px solid #8eafc85c;border-radius:13px;background:#162b3ff5;box-shadow:0 4px 18px #0005;pointer-events:none;z-index:2}
+#storyCampaign .storySubtitle b{color:var(--teal);font-size:12px;letter-spacing:1px}
+#storyCampaign .storySubtitle b[data-speaker=旁白]{color:#b4c8de}
+#storyCampaign .storySubtitle p{color:#f0f5f9;font-size:14px;line-height:1.6;margin:3px 0 0;animation:storyLineReveal .32s ease-out both}
+@keyframes storyLineReveal{from{opacity:.15;clip-path:inset(0 18% 0 0)}to{opacity:1;clip-path:inset(0 0 0 0)}}
+#storyCampaign .storySpeechTail{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:2}
+#storyCampaign .storySpeechTail path{fill:#162b3f;stroke:#8eafc85c;stroke-width:1;stroke-linejoin:round}
+#storyCampaign[data-speech=subtitle] .storySubtitle{left:0;right:0;top:auto;bottom:0;width:100%;border:0;border-top:1px solid #7ca5cb36;border-radius:0;padding:8px 18px;background:#142438;box-shadow:none;display:flex;align-items:baseline;gap:12px}
+#storyCampaign[data-speech=subtitle] .storySubtitle b{white-space:nowrap;flex:none}
+#storyCampaign[data-speech=subtitle] .storySubtitle p{margin:0}
+#storyCampaign[data-speech=subtitle] .storySpeechTail{display:none}
+#storyCampaign.performing .storyActions{margin-top:8px;gap:7px}
+#storyCampaign.performing .storyChoices{grid-template-columns:1fr 1fr;gap:9px;margin:10px 0 4px}
+#storyCampaign.performing .storyChoices button{padding:8px 12px;gap:0;min-width:0;font-size:12px}
+#storyCampaign.performing .storySmall{margin:6px 0;font-size:11px}
+#storyCampaign.performing .storyOwned{padding:5px 9px;margin:6px 0;font-size:11px}
+#storyCampaign.performing .storyNote,#storyCampaign.performing .storyError,#storyCampaign.performing .storySaving{padding:3px 0;font-size:11px}
+#storyCampaign.performing .storyPhoto{flex:none;width:74px;height:74px;margin:0}
+#storyCampaign.performing .storyChoices button{border:1px solid #a3b8e53a;border-radius:9px;color:#e0e9f6}
+#storyCampaign.performing .storyChoices button[aria-pressed=true]{border-color:var(--teal);background:#65f4dd17;box-shadow:inset 0 0 0 1px #65f4dd45}
+#storyCampaign.performing .storyChoices button[aria-pressed=true] b:before{content:'✓ ';color:var(--teal)}
+#storyCampaign.performing .storyLetter{margin:10px 0;padding:10px 12px;font-size:12px}
+@media(max-width:900px){#storyCampaign.performing{top:100px;bottom:78px;width:calc(100vw - 20px)}}
+@media(max-height:620px){
+ #storyCampaign.performing .storyTop{padding:5px 12px}
+ #storyCampaign.performing .storyTop>div{display:flex;align-items:center;gap:10px;min-width:0}
+ #storyCampaign.performing .storyTop h2{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #storyCampaign.performing .storyTop span{font-size:9px;white-space:nowrap}
+ #storyCampaign .storySet{min-height:96px}
+ #storyCampaign .storySceneFooter{min-height:52px;max-height:40%}
+ #storyCampaign .storyContext{padding:0 12px}
+ #storyCampaign .storyControlBar{padding:7px 12px;gap:9px}
+ #storyCampaign .storyControlBar> .storySecondary{min-height:36px;font-size:12px}
+ #storyCampaign button.storyAdvance{width:220px;height:38px;min-height:38px;font-size:12px}
+ #storyCampaign .storyTools{gap:6px;margin:5px 0}
+ #storyCampaign .storyTools button{font-size:11px;min-height:30px;padding:5px 9px}
+ #storyCampaign[data-speech=subtitle] .storySubtitle{padding:6px 12px;gap:10px}
+ #storyCampaign.performing .storyActions{margin-top:4px}
+ #storyCampaign.performing .storyActions button{font-size:11px;min-height:30px;padding:5px 9px}
+ #storyCampaign.performing .storyChoices{margin-top:4px;gap:7px}
+ #storyCampaign.performing .storyChoices button{padding:5px 9px;font-size:12px}
+ #storyCampaign.performing .storyChoices small{font-size:11px}
+ #storyCampaign.performing .storyOwned{font-size:10px;margin:4px 0;padding:3px 7px}
+ #storyCampaign.performing .storySmall{font-size:11px;margin-top:4px}
+}

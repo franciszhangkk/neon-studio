@@ -1,0 +1,56 @@
+#panel.usagePanel{width:min(470px,69vw);font-variant-numeric:tabular-nums;padding-inline:18px;background:linear-gradient(145deg,#162842fc,#0b1428fc 65%)}
+.usagePanel .panelTitle{margin-bottom:4px}
+.usageToolbar,.usageTop,.usageTop>button,.usageStaff,.usageNote,.usageQuota>div,.usageLink{display:flex;align-items:center}
+.usageToolbar{gap:12px;padding:2px 1px 6px}
+.usageToolbar>b{flex:1;font-size:13px}
+.usageToolbar>span,.usageHelp,.usageFoot,.usageQuota small,.usageNote,.usageBreakdown p,.usageCard>p{font-size:12px;line-height:1.55;color:#a5b8d4}
+.usagePanel .link{gap:5px;margin:0;white-space:nowrap;padding:6px 5px}
+.usagePanel .link svg{width:14px;height:14px}
+.usageDates{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;background:#081327;border:1px solid #304565;padding:4px;border-radius:11px}
+.usageDates button{flex-direction:column;padding:6px 0;line-height:1.45;font-size:13px;font-weight:520;color:#cedef6;border-radius:7px}
+.usageDates span{color:#95accd;font-size:11px}
+.usageDates button[aria-pressed=true]{background:#72f4dd;color:#071f2c}
+.usageDates button[aria-pressed=true] span{color:#184747}
+.usageHelp{margin:10px 0 9px}
+.usageCard{padding:11px 14px 10px;border:1px solid color-mix(in srgb,var(--tint) 23%,#182439);background:linear-gradient(120deg,color-mix(in srgb,var(--tint) 8%,#101c30),#101b30);border-radius:12px;margin-bottom:10px}
+.usageTop{gap:9px;justify-content:space-between}
+.usageTop>button{text-align:left;justify-content:flex-start;flex:1;gap:11px;padding:4px;margin:-4px}
+.usageTop>button[aria-expanded=true] svg{transform:rotate(90deg);color:var(--tint)}
+.usageTop svg{width:14px;height:14px;color:#849cbb;margin-left:auto}
+.usageTop .portrait{width:45px;height:45px;background:linear-gradient(145deg,color-mix(in srgb,var(--tint) 24%,#101826),#142137)}
+.usageTop b{display:block;color:var(--tint);font-size:13px;margin-bottom:2px}
+.usageTop strong{font-size:20px;font-weight:680;letter-spacing:.15px;user-select:text}
+.usageTop small{font-size:11px;color:#a7bad1;margin-left:2px}
+.usageBars{display:flex;align-items:stretch;height:42px;width:31%;margin-left:6px}
+.usageBars button{align-items:flex-end;padding:1px 2px;flex:1;border-radius:4px}
+.usageBars i{min-height:3px;width:100%;border-radius:2px;background:var(--tint);opacity:.42}
+.usageBars .missing{background:transparent;border:1px solid #8293a9}
+.usageBars button[aria-pressed=true] i,.usageBars button:hover i{opacity:1;box-shadow:0 0 8px color-mix(in srgb,var(--tint) 40%,transparent)}
+.usageBars button[aria-pressed=true] .missing{border-color:var(--tint)}
+.usageQuota{border-top:1px solid #a4c5fa22;margin-top:10px;padding-top:8px}
+.usageQuota>div{justify-content:space-between;font-size:13px;gap:13px}
+.usageQuota b{color:var(--tint);white-space:nowrap;font-size:14px}
+.usageQuota.low b{color:var(--gold)}
+.usageMeter{background:#080f1f;height:6px;flex:1;border-radius:10px;overflow:hidden;min-width:40px}
+.usageMeter i{background:var(--tint);height:100%;display:block;border-radius:10px}
+.usageQuota.low i{background:var(--gold)}
+.usageQuota small{display:block;color:#9cb1ce;margin-top:4px}
+.usageNote,.usageCard>p{margin-top:5px;justify-content:space-between;gap:6px}
+.usageNote:has(.link){border-top:1px solid #a4c5fa22;margin-top:10px;padding-top:6px}
+.usageNote:has(span:empty):not(:has(.link)){display:none}
+.usageFoot{padding:0 2px;margin-top:12px}
+.usageLink{width:100%;justify-content:flex-start;gap:7px;background:#88dbff10;color:#afc7e3;font-size:12px;padding:10px;margin:12px 0}
+.usageLink b{margin-left:auto;color:var(--teal)}
+.usageLink svg{width:16px;height:16px}
+.usageBreakdown{border-top:1px solid #a4c5fa22;margin-top:10px;padding-top:4px}
+.usageBreakdown p{margin-top:6px}
+.usageStaff{gap:9px;width:100%;font-size:12px;padding:5px 0;text-align:left}
+.usageStaff .portrait{width:30px;height:30px;border-radius:8px}
+.usageStaff b{flex:none}
+.usageStaff span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#a6bdd6}
+.usageStaff strong{margin-left:auto;font-size:13px;user-select:text}
+@media(max-width:760px){nav button{padding-inline:6px;gap:4px}nav button svg{width:17px;height:17px}#replay{padding-inline:7px;margin-left:1px}.usageTop strong{font-size:17px}.usageTop>button{gap:7px}}
+.usageParts{display:grid;grid-template-columns:1fr 1fr;padding:10px 12px;gap:10px;border-radius:8px;background:#07132680;margin:5px 0 6px}
+.usageParts>div+div{border-left:1px solid #a4c5fa22;padding-left:15px}
+.usageParts span{display:block;color:#a5b8d4;font-size:12px;margin-bottom:3px}
+.usageParts b{font-size:14px;user-select:text}

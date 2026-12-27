@@ -1,0 +1,26 @@
+/* Unified design tokens shared across studio chrome, panels, story stage and guide. */
+:root{
+ --teal:#65f4dd;
+ --teal-soft:#98f7e7;
+ --gold:#ffd173;
+ --rose:#ffb6ca;
+ --ink:#f0f5ff;
+ --ink-soft:#c5d4ea;
+ --muted:#9eaec9;
+ --line:#ffffff19;
+ --line-strong:#7fa2d13d;
+ --black:#090f1c;
+ --surface-1:#0d162a;
+ --surface-2:#122038;
+ --surface-glass:linear-gradient(150deg,#14223afa,#0d1527fa 60%);
+ --panel:#10182c;
+ --radius-sm:8px;
+ --radius-md:12px;
+ --radius-lg:16px;
+ --shadow-panel:0 8px 28px #00000066;
+ --shadow-modal:0 24px 80px #00000080;
+ --blur-panel:14px;
+ --font-ui:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
+ --font-mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+ color-scheme:dark;
+}

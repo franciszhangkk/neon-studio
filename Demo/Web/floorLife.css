@@ -1,0 +1,175 @@
+/* Keep activity controls on the terrace, clear of the working floor. */
+#floorTools{position:absolute;top:10px;right:49px;display:flex;gap:6px}
+#floorTools button{gap:5px;height:30px;font-size:12px;padding:0 10px;color:#e0f6ff;background:#081124ed;border:1px solid #9ac6fa55;border-radius:8px;font-weight:550;box-shadow:0 3px 10px #0003}
+#floorTools button:hover{background:#28405d}
+#floorTools button:last-child{color:#ffdfa7}
+#floorTools svg,.floorStore button svg{width:15px;height:15px}
+#lift .occupied::before{content:"";position:absolute;left:-7px;width:3px;height:34%;background:#63f9de;border-radius:3px;box-shadow:0 0 10px #43efbe}
+#lift button.occupied[data-people]::after{content:attr(data-people);position:absolute;right:3px;top:3px;width:16px;height:16px;display:grid;place-items:center;background:#82f5db;color:#0c2733;font:700 11px -apple-system,sans-serif;border-radius:50%;box-shadow:none;pointer-events:none}
+@media(max-height:540px){
+ #lift button.occupied[data-people]::after{right:2px;top:2px;width:13px;height:13px;font-size:10px}
+}
+#lift .locked small{font:500 11px -apple-system,sans-serif;color:#f3cc91}
+@media(max-height:615px){#lift .locked small{display:none}}
+#breakSpeech{position:absolute;z-index:1;pointer-events:none;white-space:nowrap;font-size:12px;font-weight:600;color:#192541;background:#fff0cf;border-radius:9px;box-shadow:0 2px 0 #4e3651,0 5px 12px #0005;padding:6px 10px;transform:translate(-50%,-100%)}
+#breakSpeech::after{content:"";position:absolute;top:100%;left:calc(50% - 5px);border:5px solid transparent;border-top-color:#fff0cf}
+#terraceSpots button[data-key^=guest]{background:#0b1b33ef;color:#93ffea;max-width:54px;border-color:#64dfce9e;border-radius:7px;padding:3px 7px;z-index:1}
+#terraceSpots button[data-key^=guest]:hover{background:#134b50;border-color:#82ffce}
+#terraceSpots button[data-key^=guest]::before{inset:auto auto 0 50%;transform:translateX(-50%);height:var(--reach);width:var(--hit)}
+#panel.floorPanel{width:min(398px,48vw);background:linear-gradient(165deg,#172841fa,#0c152afa 93%);border-color:#527299;scrollbar-width:thin;padding:0 16px 16px}
+#panel.floorPanel .panelTitle{margin-bottom:10px;z-index:3}
+#panel .tabs.shopTabs{margin:0 0 13px}
+#panel .shopTabs button{font-size:12px;padding:7px 1px;white-space:nowrap}
+.floorStore button,.breakCard button{transition:background-color .15s,border-color .15s}
+.floorTabs,.baseGoods,.storeSteps,.changeStop,.breakActions{display:flex;gap:6px}
+.floorTabs button,.baseGoods button,.storeSteps button,.changeStop button{border:1px solid #344d6a;flex:1;color:#bfd2eb;font-size:12px;min-width:0;background:#172742}
+.floorTabs button{gap:4px;flex-direction:column;padding:7px 2px 6px;border-radius:9px}
+.floorTabs button b{font:650 13px ui-monospace,monospace}
+.floorTabs button small{display:flex;align-items:center;height:10px;gap:2px}
+.floorTabs button small svg{width:11px;height:11px;color:#91a4bf}
+.floorTabs small i{display:block;border-radius:1px;background:#3b5272;width:8px;height:3px}
+.floorTabs small i.lit{background:#60efd4;box-shadow:0 0 5px #68f7d458}
+.floorStore button.chosen{color:#9affee;background:#123840;border-color:#5ac6b7}
+.storeScene{position:relative;margin:10px 0 12px;border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px #496787}
+.storeScene canvas{width:100%;display:block}
+.storeScene>span,.storeScene button{position:absolute;top:7px;font-size:11px;background:#071324e3;padding:4px 8px;border-radius:6px;border:1px solid #89beea61}
+.storeScene>span{left:7px;color:#e5f5ff}
+.storeScene button{right:7px;color:#8dffeb}
+.storeHead,.storeHead span,.demoEarn,.storeSub,.breakSwitch,.restLocation,.restPortrait,.restChoice,.companion{display:flex;align-items:center;gap:7px;justify-content:space-between}
+.storeHead strong{font-size:16px}
+.storeHead span{gap:5px;font:600 13px -apple-system,sans-serif;color:#ffda93}
+.storeHead svg{width:18px;height:18px}
+.floorStore p.storeInfo{font-size:12px;color:#b4c8de;margin:6px 0 10px;line-height:1.55}
+.floorStore .primary{font-size:13px;line-height:18px;background:linear-gradient(100deg,#71f2d1,#61dfe8)}
+.floorStore .primary:disabled{position:relative;background:#263956;opacity:1;color:#d0dded;overflow:hidden}
+.floorStore progress{position:absolute;bottom:0;left:0;width:100%;height:3px;appearance:none;border:0;background:#3a526d}
+.floorStore progress::-webkit-progress-bar{background:#3a526d}
+.floorStore progress::-webkit-progress-value{background:#79e9d4}
+.demoEarn{margin-top:6px}
+.demoEarn small,.storeSub span,.breakCard small{font-size:12px;color:#96b3ce;font-weight:400;line-height:1.55}
+.demoEarn .earnDay,.breakCard .wishLink{font-size:12px;color:#81efdc;padding:5px 4px}
+.storeSub{margin:13px 0 8px;font-weight:600;font-size:13px}
+.baseGoods{display:grid;grid-template-columns:1fr 1fr;margin-bottom:6px}
+.baseGoods button:only-child{grid-column:1/-1}
+.baseGoods button,.storeSteps button{font-size:12px;line-height:17px;gap:4px;padding:7px}
+.baseGoods button{flex-wrap:wrap;justify-content:space-between}
+.baseGoods small,.storeSteps small{color:#f6cc90;font-size:11px}
+.storeSteps button{display:grid;grid-template-columns:auto auto;justify-content:center;justify-items:center;align-items:center;gap:3px 5px;padding:7px 1px}
+.storeSteps b{border-radius:5px;background:#0b172e90;display:grid;place-items:center;width:18px;height:18px;font-size:11px}
+.storeSteps span{grid-column:1 / -1;grid-row:1}
+.storeSteps .built b,.storeSteps .built small{color:#61f1d5}
+.storeSteps b svg{width:12px;height:12px}
+.floorStore button:not(.primary):not(:disabled):hover,.changeStop button:hover{background:#28465d;border-color:#83dacc}
+.floorStore .primary:not(:disabled):hover{filter:brightness(1.1)}
+#panel.floorPanel .chatNote{font-size:12px;margin:10px 0 0}
+.floorStore .secondary{margin-top:10px}
+.breakSwitch,.restLocation{border:1px solid #335069;background:#0a1529a6;border-radius:10px;padding:10px 12px}
+.breakSwitch small,.restPortrait small,.restChoice small,.bondScore{display:block;margin-top:3px}
+.breakSwitch button{padding:6px 10px;font-size:12px;background:#283950;color:#bfd1ea;border:1px solid #455e7c;white-space:nowrap;gap:6px}
+.breakSwitch button::before{content:"";width:7px;height:7px;border-radius:100%;background:currentColor}
+.breakSwitch button.isOn{background:#12393d;border-color:#2b766e;color:#70f4d5}
+.restPortrait{padding:16px 1px;gap:12px;justify-content:flex-start}
+.restPortrait .portrait{width:62px;height:62px}
+.restPortrait b{font-size:17px}
+.restLocation{color:#ffe6a8;font-size:13px;margin-bottom:9px}
+.restLocation span{color:#c0d4e5;font-size:12px}
+.breakCard .wishLink{padding:7px 5px;gap:5px}
+.breakCard .wishLink svg{width:16px;height:16px}
+.breakCard .primary,.breakActions{margin:8px 0}
+.breakActions{align-items:center}
+.breakActions button{flex:1;padding:8px;font-size:13px}
+.stopHead{font-size:12px;display:flex;align-items:center;justify-content:space-between;padding:8px 5px 3px;margin-top:4px;border-top:1px solid #354865;color:#dcedff}
+.stopHead span{font-size:11px;color:#96b3ce}
+.inviteTarget{margin:8px 0}
+.inviteTarget button:disabled{opacity:.5}
+.breakCard .stopRow{width:100%;gap:8px;padding:6px 4px;justify-content:flex-start;text-align:left;font-size:13px;line-height:1.5}
+.stopRow>b{color:#83f4da;background:#1b3a47;text-align:center;line-height:23px;border-radius:6px;min-width:54px;padding:0 4px;font-size:11px}
+.stopRow small{display:block;overflow-wrap:anywhere;color:#ccddf0}
+.stopRow>div{flex:1;min-width:0}
+.stopRow .breakTime,.restLocation .breakTime{font:600 12px ui-monospace,monospace;color:#9ce9d9}
+.stopRow svg{flex-shrink:0;color:#8db8db;width:15px;height:15px}
+.changeStop button.isActive{border-color:#56d4c3;background:#144345;color:#85ffeb}
+.changeStop{flex-wrap:wrap}
+.changeStop button{flex:1 0 45%;padding:8px 1px}
+.breakCard .restChoice,.breakCard .companion{width:100%;padding:8px 4px;justify-content:flex-start;text-align:left;gap:10px;font-size:13px}
+.restChoice span,.companion>svg{margin-left:auto;flex-shrink:0;color:#a8ffeb}
+.bondScore{letter-spacing:4px;color:#ff9dc9;font-size:15px}
+.bondScore i{font-style:normal;color:#405778}
+.breakCard h3{margin:14px 0 5px}
+@media(max-width:800px),(max-height:540px){
+ #breakSpeech{font-size:10px;padding:4px 7px}
+ #floorTools{top:5px;gap:4px;right:46px}
+ #floorTools button{height:25px;padding-inline:7px;font-size:11px}
+ #floorTools svg{width:12px;height:12px}
+ #terraceSpots button[data-key^=guest]{font-size:10px;padding:2px 4px;max-width:44px}
+ #panel.floorPanel{padding:0 11px 12px;width:min(384px,50vw)}
+ .floorTabs button{padding:4px 1px;gap:2px}
+ .floorStore .storeScene{margin:8px 0}
+ .storeHead strong{font-size:14px}
+ .floorStore p.storeInfo{margin:4px 0 6px}
+ .breakSwitch{padding:8px}
+ .breakSwitch small{font-size:11px}
+}
+@media(max-height:700px){
+ #panel.floorPanel .panelTitle{height:40px;min-height:40px;margin-bottom:6px;padding:4px 0}
+ #panel.floorPanel .shopTabs{margin-bottom:7px}
+ .floorTabs button{padding:4px 1px;gap:2px}
+ .storeScene canvas{max-height:22vh;object-fit:cover}
+ .floorStore .primary{padding:7px 4px}
+ .storeSub{margin-top:7px}
+}
+@media(max-height:540px){
+ .floorTabs button{display:grid;grid-template-columns:auto auto;gap:3px}
+ .floorTabs button small{display:none}
+ .storeScene canvas{max-height:16vh}
+ .floorStore p.storeInfo{font-size:11px;line-height:1.4}
+ .floorStore .primary{font-size:12px;padding:5px 3px}
+ #panel.floorPanel .shopTabs button{padding-block:4px}
+}
+.breakCard .neighbors,.breakCard .neighborLine{display:flex;gap:6px;margin:6px 0 10px}
+.breakCard .neighbors{flex-wrap:wrap}
+.breakCard .neighbors button,.breakCard .neighborLine{align-items:center;background:#39293e;color:#ffd4de;border:1px solid #9b5876;border-radius:9px;font-size:12px;gap:6px;padding:7px}
+.breakCard .neighbors button{flex:1 1 auto}
+.breakCard .neighbors button:hover{background:#58334a;border-color:#ef90aa}
+.neighbors svg,.neighborLine svg{width:15px;height:15px;flex:none;color:#ff9cc8}
+.breakCard .neighborLine{padding-inline:11px}
+.neighborLine span{display:flex;align-items:center;flex-wrap:wrap;gap:3px 10px;justify-content:space-between;flex:1}
+.neighborLine small{color:#f6cbcf}
+#terraceSpots button[data-key^=guest][data-above]{z-index:2}
+#terraceSpots button[data-key^=guest][data-above]::before{inset:100% auto auto 50%;height:calc(-1 * var(--reach))}
+#friendSignal:not([hidden]){
+ position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:2;pointer-events:none;
+ display:flex;align-items:center;gap:9px;max-width:calc(100% - 410px);padding:6px 12px;
+ border-radius:10px;background:#211a36f5;border:1px solid #e192ae;box-shadow:0 3px 0 #120f277a;
+ white-space:nowrap;font-size:12px;color:#fff4ea
+}
+#friendSignal b,.friendName b,.friendNews b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#friendSignal span{color:#ff8db2;letter-spacing:2px;font-size:14px}
+#friendSignal i{color:#624565;font-style:normal}
+#friendSignal strong{color:#ffcbda}
+#friendSignal[data-mode=photo]{border-color:#ffc46c}
+#friendSignal[data-mode=photo] strong{color:#ffdc8b}
+@media(max-width:830px){
+ #friendSignal:not([hidden]){max-width:calc(100% - 310px);font-size:10px;gap:5px;padding:6px;left:45%}
+ #friendSignal span{font-size:11px;letter-spacing:0}
+}
+@media(max-width:560px){
+ #friendSignal:not([hidden]){top:41px;max-width:95%;left:50%}
+}
+.breakCard .friendList{border-block:1px solid #374561;margin:8px 0;padding:8px 0}
+.friendList h4{font-size:12px;margin:1px 0 5px;color:#ffd3e1}
+.friendList h4 small{font-weight:400;margin-left:5px}
+.friendEntry,.friendActs,.breakCard button.friendName,.breakCard button.friendNews{display:flex;align-items:center;gap:6px}
+.friendEntry{justify-content:space-between;flex-wrap:wrap;padding-block:3px}
+.breakCard button.friendName,.breakCard button.friendNews{background:transparent;border:0;justify-content:flex-start;color:#ffe6f0;font-size:12px;min-width:0;padding:3px}
+.friendName .portrait{width:30px;height:32px;flex:none}
+.friendName>span{min-width:0;text-align:left}
+.friendName b{display:block;max-width:78px}
+.friendEntry .bondScore,.friendNews .bondScore{margin:0;font-size:12px;letter-spacing:2px}
+.friendActs{gap:5px;flex-wrap:wrap;margin:4px 0}
+.breakCard button.friendAct{background:#392943;color:#ffd0e2;border:1px solid #905577;padding:6px 9px;border-radius:8px;font-size:12px;min-height:28px}
+.breakCard button.friendAct:enabled:hover{background:#693555;color:#fff}
+.breakCard button.friendNews{background:#37283d;width:100%;margin:3px 0;padding:6px 9px;border-radius:7px}
+.friendNews small{margin-left:auto;color:#ffe2a0}
+.breakCard button.friendNews:hover,.breakCard button.friendName:hover{background:#49354d}
+#friendPrint{position:absolute;pointer-events:none;z-index:2;image-rendering:pixelated}

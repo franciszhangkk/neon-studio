@@ -1,0 +1,18 @@
+/* Pixel thermal-paper End-of-Day Receipt modal */
+#dailyReceipt[hidden]{display:none!important}
+#dailyReceipt{position:fixed;inset:0;z-index:160;display:grid;place-items:center;padding:20px;background:#040a18b8;backdrop-filter:blur(10px)}
+.receiptCard{display:flex;flex-direction:column;align-items:center;gap:14px;max-height:calc(100vh - 40px);width:min(440px,100%);padding:18px;border-radius:var(--radius-lg,16px);background:var(--surface-glass,linear-gradient(150deg,#14223afa,#0d1527fa));border:1px solid var(--line-strong,#7fa2d13d);box-shadow:var(--shadow-modal,0 24px 80px #0008)}
+.receiptTop{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.receiptTop h2{font-size:16px;color:var(--ink,#f0f5ff);margin:0}
+.receiptTop span{font-size:11px;color:var(--teal,#65f4dd);letter-spacing:.6px}
+.receiptTop button{width:30px;height:30px;color:var(--muted,#9eaec9);font-size:18px}
+.receiptTop button:hover{color:#fff;background:#ffffff14}
+.receiptPreviewWrap{width:100%;overflow:auto;display:grid;place-items:center;padding:4px 0;scrollbar-width:thin}
+.receiptCanvas{width:min(340px,100%);height:auto;border-radius:6px;box-shadow:0 12px 32px #020612aa;display:block}
+.receiptBtns{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.receiptBtns button{min-height:38px;padding:8px 12px;font-size:13px;font-weight:600;border-radius:var(--radius-sm,8px)}
+.receiptBtns .primary{background:var(--teal,#65f4dd);color:#072228}
+.receiptBtns .primary:hover{background:#9effef}
+.receiptBtns .secondary{background:#ffffff10;border:1px solid #ffffff28;color:var(--ink,#f0f5ff)}
+.receiptBtns .secondary:hover{background:#ffffff1d}
+.receiptFoot{font-size:11px;color:var(--muted,#9eaec9);margin:0;text-align:center}

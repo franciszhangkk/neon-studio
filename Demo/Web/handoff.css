@@ -1,0 +1,135 @@
+/* Project folders use the existing right-hand drawer. */
+.fileDoor,.fileBanner,.fileLinks,.fileRead,.fileReceipt>div,.fileTools,#handoffSlip:not([hidden]){
+ display:flex;align-items:center;gap:10px
+}
+.fileDoor,.fileBanner{padding:12px;border:1px solid #ffc86d39;border-radius:11px;background:linear-gradient(100deg,#63472955,#49385520);text-align:left}
+.fileDoor{width:100%;margin:10px 0}
+.fileDoor:hover{background-color:#d9a95521}
+.fileDoor small,.fileDoor svg:last-child,.fileBanner p{color:#d9bb8f}
+.fileDoor svg:first-child,.fileIndex>svg:first-child,.fileBanner svg,#handoffSlip>svg{width:24px;height:20px;flex:none}
+.fileBanner>svg{width:36px;height:30px}
+.fileDoor svg:last-child{width:14px}
+.passFile{gap:6px;padding:6px 4px;margin:4px 0}
+.fileRecord,.fileReceipt{padding:10px 0;border-bottom:1px solid var(--line)}
+.fileRecord b{font-size:12px;font-weight:600}
+.fileTools{gap:6px;flex-wrap:wrap}
+.fileTools .link{margin:2px 0 0;padding:4px 6px;background:#72deca0c}
+.fileTools .link:last-child{color:#ffb6ab;margin-left:auto}
+.fileRead{flex:1;text-align:left;min-width:0;justify-content:flex-start}
+.fileRead span{flex:1;min-width:0}
+.fileRead strong{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.fileRead small{display:block;color:var(--muted);margin-top:3px}
+.filePass{padding:7px 11px;background:#56f6d613;font-size:13px;color:var(--teal);flex:none}
+.fileLabelEdit{padding:10px 0}
+.fileStar{font-size:19px;color:var(--muted);padding:3px}
+.fileStar[aria-pressed=true],.fileStar:hover{color:var(--gold)}
+.fileReceipt>div{gap:6px}
+.fileRead .portrait{width:45px;height:45px;flex:none}
+.handoffForm textarea,#fileLabel,#fileSearch{
+ display:block;width:100%;border-radius:9px;padding:9px 10px;background:#081428;color:#edf6ff;
+ border:1px solid #93c9f23b;font:inherit;line-height:1.5;outline:none
+}
+.handoffForm textarea{resize:vertical;-webkit-user-select:text;user-select:text;min-height:54px;font-size:13px}
+.handoffForm textarea:focus,#fileSearch:focus,#fileLabel:focus{border-color:var(--teal)}
+.handoffForm textarea::placeholder{color:#8d9eb7}
+.handoffForm label{display:flex;align-items:baseline;margin:15px 0 7px;gap:5px;font-size:13px;font-weight:600}
+.handoffForm label small{margin-left:auto;color:var(--muted);font-size:12px;font-weight:400}
+.fileLinks{flex-wrap:wrap;gap:14px}
+.fileLinks svg{width:17px;height:17px}
+.fileBanner .filePass{flex:none;color:#ffe6b5;background:#92663338;margin-left:auto}
+.fileBanner>div{min-width:0}
+.fileBanner .filePass:hover{background:#92663375}
+.fileBanner p,.fileRecord p{font-size:12px}
+.filePermission{margin:12px 0;padding:11px 12px;border:1px solid #7bcaff33;border-radius:10px;background:#102239}
+.filePermission strong{font-size:13px}
+.filePermission p,.filePermission>small{font-size:12px;line-height:1.6;color:var(--muted)}
+.filePermission p{margin:7px 0}
+.filePermission>small{display:block;margin-top:5px}
+.filePermission>.link{margin:0;padding:5px 0;color:#ffb6ab}
+.filePermission>.secondary{width:100%;white-space:normal}
+.fileLine,.filePick>div:first-child,.filePastRow,.staffChoice,.staffSummary{display:flex;align-items:center;gap:8px}
+.fileLine{justify-content:space-between}
+.fileLine .link{min-width:0;text-align:left;margin:0;overflow-wrap:anywhere}
+.fileLine label{margin:6px 0;white-space:nowrap}
+.fileLine small{color:var(--muted);flex:none}
+.fileLine:first-child{margin-bottom:6px}
+.fileLine:first-child .link{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.staffSummary{border:1px solid #7bcaff44;text-align:left;padding:10px;background:#152b46;gap:10px;justify-content:flex-start;border-radius:11px}
+.staffSummary:hover{background:#203951}
+.staffSummary>span:not(.newPortrait),.filePick label>span,.filePastRow>span:first-child{min-width:0;flex:1}
+.staffSummary strong,.filePick strong,.filePast strong{font-size:14px;font-weight:600;line-height:1.5}
+.staffSummary small,.filePick small,.filePast small,.fileTip,.fileNames{font-size:12px;display:block;color:var(--muted);line-height:1.6}
+.staffSummary small b{font-weight:500;color:var(--teal)}
+.staffSummary .fileNow{color:var(--gold)}
+.staffSummary .filePrior,.filePick strong,.filePast strong,.staffChoice strong{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.staffSummary>svg{color:var(--teal);width:16px;flex:none}
+#fileTo{width:100%}
+.handoffSummary{margin:14px 0;padding:12px;border:1px solid #7bcaff33;border-radius:10px;background:#102239}
+.handoffSummary p{font-size:12px;line-height:1.6;color:var(--muted);margin:6px 0 10px}
+.handoffSummary p.gold{color:var(--gold)}
+.handoffSummary>.fileSummaryIntro>strong{font-size:13px}
+.handoffSummary small{color:var(--muted);font-size:12px}
+.handoffSummary label{margin-top:8px}
+.handoffSummary .fileTools{display:flex;margin-top:8px}
+#fileSearch{margin:12px 0 4px;-webkit-user-select:text;user-select:text;font-size:13px}
+#fileSearch::placeholder,#fileLabel::placeholder{color:#8d9eb7}
+.fileTip{margin-top:8px}
+.fileExcerpt{font-size:12px;line-height:1.6;color:#c3d4eb;display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.fileExcerpt.full{display:block;white-space:pre-wrap;-webkit-user-select:text;user-select:text;background:#091729;border-radius:9px;padding:11px;margin-top:5px}
+.fileNames{color:#ebcd96;margin-top:4px}
+.fileReceipt .fileExcerpt{margin-top:7px}
+.newThreads:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+.fileLine .filePass svg{width:15px;height:15px}
+.fileLine .filePass{gap:4px;font-size:12px}
+.fileLine #fileParts{margin-left:0}
+.handoffForm .fileTip{margin:0 0 6px}
+.fileRead,.filePick,.staffSummary,.filePast,.fileNames,.fileExcerpt,.fileBanner{overflow-wrap:anywhere}
+.newThreads .filePass{gap:4px;justify-content:flex-start;font-size:12px}
+.newThreads svg{width:15px;height:15px}
+.newPortrait{display:grid;place-items:center;border-radius:11px;border:1px dashed var(--teal);width:41px;height:41px;color:var(--teal)}
+.staffChoice{border-bottom:1px solid var(--line);gap:5px;padding:3px 0}
+.staffChoice .staffSummary{background:none;flex:1;min-width:0;border:0;padding:7px 0}
+.staffChoice .staffSummary:hover{background:#a7cefe0a}
+.staffChoice.picked .staffSummary strong,.filePastRow b{color:var(--teal)}
+.staffChoice>div{flex:none;text-align:center}
+.staffChoice small.green{font-size:12px}
+.staffChoice .link{margin:0;padding:8px}
+.filePastRow{padding:7px 0;text-align:left;width:100%}
+.filePastRow b{font-weight:500;font-size:12px}
+.filePast,.filePick{padding:6px 0 10px;border-bottom:1px solid var(--line)}
+.filePick>div:first-child,.filePick label{display:flex;gap:8px}
+.filePick label{flex:1;min-width:0;align-items:center;cursor:pointer;padding:4px 0}
+.filePick .link{padding:9px;margin:0}
+.filePick input[type=checkbox]{width:16px;height:16px;margin:0;flex:none;accent-color:#6fe4d0;cursor:pointer}
+.filePick.picked strong{color:var(--teal)}
+.filePickHeader{position:sticky;top:54px;background:#121f36;padding:2px 0 9px;z-index:1;border-bottom:1px solid var(--line)}
+.filePickHeader #fileSearch{margin:0 0 7px}
+.filePickHeader #filePicked .primary{padding:8px}
+.filePickHeader #filePicked small{display:block;font-size:12px;margin-top:4px}
+#fileHint{padding:10px 0}
+#fileHint p{font-size:12px;line-height:1.6}
+#fileHint .fileNotice{color:#e2c894}
+#fileHint .fileNotice span{color:var(--muted)}
+#fileActions{display:flex;align-items:center;gap:8px}
+#fileActions .link{flex:none;margin:0}
+#handoffSlip{position:absolute;z-index:3;bottom:16px;left:50%;transform:translateX(-50%);max-width:96%;width:max-content;
+ font-size:13px;padding:5px 9px 5px 14px;border:1px solid #a17b46;border-radius:14px;box-shadow:0 5px 22px #030c21a8;background:#0c192ef7}
+#handoffSlip .link{margin:0}
+#handoffSlip .fileClose{padding:5px;color:var(--muted)}
+@media(max-height:630px){
+ .fileBanner{padding:8px;gap:7px}
+ .fileBanner>svg{width:28px;height:24px}
+ .fileTip+#fileList,.fileTip{font-size:11px}
+ #fileList h3{margin:10px 0 4px}
+ .filePickHeader{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+ .filePickHeader #fileSearch{flex:1 1 125px;min-width:0;margin:0}
+ .filePickHeader p{width:100%}
+ #filePicked .primary{font-size:12px}
+ .filePickHeader #filePicked small{max-width:105px}
+ .fileReceipt .fileRead .portrait,.staffSummary .portrait{width:35px;height:35px}
+ .fileReceipt>div,.fileRead,.staffSummary{gap:6px}
+ .filePass{padding:7px}
+ .handoffForm #fileText{height:100px}
+ .handoffForm label{margin:8px 0 4px}
+ .handoffForm #fileNote{height:60px}
+}

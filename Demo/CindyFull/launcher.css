@@ -1,0 +1,6 @@
+body{margin:0;font:15px/1.7 system-ui;color:var(--text-primary,#202126)}
+main{max-width:640px;margin:8vh auto;padding:32px;background:var(--panel-bg,#f7f7f5);border:1px solid var(--border-default,#ddd);border-radius:20px}
+.eyebrow{font-size:12px;letter-spacing:2px;color:var(--text-secondary,#687078)}h1{font-size:32px;line-height:1.2}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin:28px 0}button{font:inherit;padding:10px 20px;border-radius:10px;border:1px solid var(--border-default,#aaa);cursor:pointer;background:var(--surface,#fff);color:inherit}
+#start{background:#2559b8;color:white;border-color:#2559b8}button:disabled{opacity:.5;cursor:wait}.note{font-size:13px;color:var(--text-secondary,#687078)}
+@media(max-width:700px){main{margin:16px;padding:22px}}

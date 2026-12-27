@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'none'">
+<title>霓虹工作室</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="userGuide.css">
+<link rel="stylesheet" href="onboarding.css">
+<link rel="stylesheet" href="handoff.css">
+<link rel="stylesheet" href="codexDispatch.css">
+<link rel="stylesheet" href="cindyModels.css">
+<link rel="stylesheet" href="catJournal.css">
+<link rel="stylesheet" href="leisureGuides.css">
+<link rel="stylesheet" href="usage.css">
+<link rel="stylesheet" href="studioGallery.css">
+<link rel="stylesheet" href="social.css">
+<link rel="stylesheet" href="chatMarkdown.css">
+<link rel="stylesheet" href="chatPictures.css">
+<link rel="stylesheet" href="brief.css">
+<link rel="stylesheet" href="requests.css">
+<link rel="stylesheet" href="meetingMenu.css">
+<link rel="stylesheet" href="meetingStrategy.css">
+<link rel="stylesheet" href="workBubble.css">
+<link rel="stylesheet" href="duplex.css">
+<link rel="stylesheet" href="floorLife.css">
+<link rel="stylesheet" href="furnish.css"><link rel="stylesheet" href="freeEditor.css"><link rel="stylesheet" href="lifeShop.css">
+<link rel="stylesheet" href="pastimes.css">
+<link rel="stylesheet" href="storyCampaign.css">
+<link rel="stylesheet" href="dailyReceipt.css">
+<link rel="stylesheet" href="navigation.css">
+<body>
+<header class="appHeader">
+<div class="workspaceIdentity"><div class="brand"><svg viewBox="0 0 32 32"><path fill="#51ffdb" d="M3 9H13V13H8V18H13V23H3ZM19 3H29V23H24V8H19ZM13 13H19V18H13Z"/><path fill="#8caaff" d="M9 25H24V29H9ZM19 18H24V23H19Z"/></svg>霓虹工作室</div>
+<span class="divider"></span><button data-do="studios" id="project">项目工作室</button>
+</div>
+<div id="duplexViews" role="group" aria-label="切换视图">
+  <button data-do="duplexView" data-key="both" aria-pressed="true"><svg viewBox="0 0 20 20"><rect x="2" y="3" width="16" height="14" rx="3"/><path d="M2 10h16"/></svg>同屏</button>
+  <button data-do="duplexView" data-key="work"><svg viewBox="0 0 20 20"><rect x="2" y="2" width="16" height="12" rx="2"/><path d="M10 14v4M6 18h8"/></svg>工作区</button>
+  <button data-do="duplexView" data-key="rest"><svg viewBox="0 0 20 20"><path d="M2 8h12v4a6 6 0 0 1-12 0zM14 9h2a3 3 0 0 1-2 5M5 2v3m4-3v3m4-3v3"/></svg>休息区</button>
+</div>
+<nav id="lifeProgress" aria-label="故事与心愿">
+  <button id="storyButton" data-do="story" title="故事 · 6 幕工作室成长日常，解锁专属生活设施">故事</button>
+  <button data-do="pastimes" id="wishButton" title="手账、心愿与奇遇 · 每日手账攒分、实现心愿、发现 5 层家具奇遇">心愿</button>
+</nav>
+<div id="ambienceControls" role="group" aria-label="音乐与环境"><button id="lifeAudio" data-do="lifeOpen" data-key="music" title="工作音乐" aria-label="工作音乐"><svg viewBox="0 0 24 24"><path d="M9 17V6l11-3v11M9 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0Zm11-3a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z"/></svg></button><button id="skyButton" data-do="sky" title="天气与远景" aria-label="天气与远景"></button>
+</div>
+<div class="spacer"></div>
+<button id="connection" data-do="sources" title="查看各平台连接状态">连接中</button>
+<details id="duplexMenu"><summary aria-label="更多功能与使用指南">更多 ﹀</summary>
+<div id="zones" aria-label="工作室功能">
+  <section class="menuSection"><h3>工作与协作</h3><div>
+    <button data-do="original">工作室全景</button><button data-do="leaders">主管工作室</button>
+    <button data-do="meetings">会议室</button><button data-do="shared">共享工位</button>
+  </div></section>
+  <section class="menuSection"><h3>日常与收藏</h3><div>
+    <button data-do="lounge">休息区互动</button><button data-do="social">好友关系</button><button data-do="cabinet">收藏柜</button><button data-do="receipt">今日收工小票</button>
+  </div></section>
+  <section class="menuSection"><h3>帮助与设置</h3><div>
+    <button id="guideButton" data-do="onboarding" title="查看起步指引与操作练习">使用指南</button><button data-do="guide">查找功能说明</button>
+    <button data-do="settings">造型与动态</button><button data-do="fit">回到全景</button>
+  </div></section>
+  <details id="demoMenu"><summary>开发试玩场景 <span>独立模拟 · 不影响进度</span></summary><div class="demoLinks">
+  <button data-do="wishDemo">试玩心愿与奇遇</button>
+  <button data-do="duplexDemo">试玩双层工作室</button>
+  <button data-do="duplexLife">试玩五层日常</button>
+  <button data-do="duplexDeck">试玩天台换位</button>
+  <button data-do="duplexRooms">试玩室内换位</button>
+  <button data-do="duplexFree">试玩自由布置</button>
+  <button data-do="duplexPassing">试玩动态避让</button>
+  <button data-do="duplexWorld">试玩天台与收藏</button>
+  <button data-do="duplexStroll">试玩路上偶遇</button>
+  </div></details>
+</div></details>
+<div id="wallet" aria-label="工作室金币"><span data-icon="coin"></span><b id="credits">0</b></div>
+</header>
+<main id="view" data-view="both">
+  <div id="workViewport">
+  <canvas id="map" aria-label="可拖动、缩放的项目工作室。点击员工查看进度或查收结果，收件柜里可以查看归档。"></canvas>
+  <div id="mapActions">
+    <button data-do="pin" id="pin" data-icon="pin" title="窗口置顶"></button>
+    <button id="settings" data-do="settings" data-icon="settings" title="造型与进退场"></button>
+    <div><button data-do="plus" data-icon="plus" title="放大"></button><button data-do="fit" data-icon="fit" title="回到全景"></button><button data-do="minus" data-icon="minus" title="缩小"></button></div>
+  </div>
+  <div id="overlay"></div>
+  <div id="pan" hidden><button data-do="west" hidden></button><button data-do="east" hidden></button></div>
+  <div class="floorSign"><b>1F</b>工作室</div>
+  <button class="floorExpand" data-do="duplexView" data-key="work" title="放大工作区" data-icon="fit"></button>
+  </div>
+  <div id="duplexArea">
+    <div id="terrace">
+      <canvas id="terraceArt" aria-label="休息区"></canvas>
+      <div id="terraceSpots"></div>
+      <span id="breakSpeech" hidden></span>
+      <div id="friendSignal" role="status" hidden></div>
+      <button class="floorSign" data-do="duplexDetails"><b>RF</b><span>屋顶庭院</span> ›</button>
+      <div id="floorTools">
+        <button data-do="breakHub" title="下班安排、邀请同事和自动休息"><span data-icon="crew"></span><span>下班</span></button>
+        <button data-do="freeOpen" title="自由拖动家具，查看通行路线"><span data-icon="shop"></span>布置</button>
+      </div>
+      <button class="floorExpand" data-do="duplexView" data-key="rest" title="放大休息区" data-icon="fit"></button>
+    </div>
+    <div id="duplexBeam" role="separator" tabindex="0" aria-label="调整休息区高度" title="拖动调整休息区高度，双击恢复" aria-orientation="horizontal" aria-valuemin="35" aria-valuemax="55" aria-valuenow="43"></div>
+    <div id="lift" role="group" aria-label="电梯 · 选择休息楼层">
+      <div class="liftTitle"><svg viewBox="0 0 20 20"><rect x="1" y="1" width="18" height="18" rx="4"/><path d="M4 9l3-3 3 3m-3-3v9m3-4 3 3 3-3m-3 3V5"/></svg>电梯</div>
+      <button data-do="duplexFloor" data-key="garden"><b>RF</b>庭院</button>
+      <button data-do="duplexFloor" data-key="spa"><b>5F</b>足汤</button>
+      <button data-do="duplexFloor" data-key="games"><b>4F</b>游戏厅</button>
+      <button data-do="duplexFloor" data-key="cafe"><b>3F</b>咖啡厅</button>
+      <button data-do="duplexFloor" data-key="cat"><b>2F</b>猫屋</button>
+      <button data-do="duplexView" data-key="work"><b>1F</b>工作室</button>
+      <div id="liftCar" hidden><canvas width="100" height="100"></canvas><span></span></div>
+    </div>
+  </div>
+  <button id="notice" data-do="reviewLive" aria-live="polite" disabled></button>
+  <div id="tutorial" hidden></div>
+  <section id="loungeBar" aria-label="休息区互动" hidden></section>
+  <section id="socialDock" aria-label="员工关系和办公室扩建" hidden></section>
+  <div id="caseSlots" hidden></div>
+  <section id="printViewer" aria-label="拍立得大图" hidden></section>
+  <section id="galleryDock" aria-label="办公室收藏柜" hidden></section>
+  <section id="skyDock" aria-label="窗景设置" hidden></section>
+  <div id="toast" role="status" hidden></div>
+  <div id="handoffSlip" role="status" hidden></div>
+  <aside id="panel" hidden></aside>
+</main>
+<footer>
+  <button id="summary" data-do="focus"><div id="face"></div><div><strong id="headline">正在连接工作室</strong><span id="line">读取本机工作状态</span></div></button>
+  <div id="requestJump" hidden></div>
+  <button id="awaySlip" data-do="away" hidden>
+    <svg viewBox="0 0 18 20" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M2 1h14v18h-2v-2h-3v2H7v-2H4v2H2zM5 5v2h8V5zm0 4v2h6V9z"/></svg>
+    <span>离开汇报</span><b></b>
+  </button>
+  <div class="spacer"></div>
+  <button id="duplexStaff" data-do="duplexStaff" hidden></button>
+  <nav><button data-do="crew"><span data-icon="crew"></span>成员<b id="badge" hidden></b></button>
+  <button data-do="mail" title="收件箱 · 已归档的交付"><span data-icon="mail"></span>收件箱</button>
+  <button data-do="usage" title="每日 Token 用量与账户余额"><span data-icon="usage"></span>用量</button>
+  <button data-do="shop"><span data-icon="shop"></span>商店</button>
+  <button data-do="replay" id="replay"><span data-icon="play"></span><span id="replayText">操作演示</span></button></nav>
+</footer>
+<canvas id="archiveFx" aria-hidden="true" hidden></canvas>
+<script src="archive.js"></script><script src="floor.js"></script><script src="staff.js"></script><script src="atlas.js"></script><script src="ensemble.js"></script><script src="motion.js"></script><script src="meeting.js"></script><script src="extraRooms.js"></script><script src="cast.js"></script><script src="skyline.js"></script><script src="commons.js"></script><script src="building.js"></script>
+<script src="koiGarden.js"></script><script src="catLounge.js"></script><script src="leisure.js"></script>
+<script src="collection.js"></script><script src="windowCity.js"></script><script src="ambience.js"></script><script src="sfx.js"></script><script src="trophyCabinet.js"></script>
+<script src="polaroids.js"></script><script src="studioGallery.js"></script>
+<script src="socialCafe.js"></script><script src="leaderRoom.js"></script><script src="recordPlayer.js"></script><script src="socialTerrace.js"></script>
+<script src="pairArt.js"></script><script src="social.js"></script>
+<script src="geminiModels.js"></script>
+<script src="cindyModels.js"></script>
+<script src="triggerPolicy.js"></script>
+<script src="meetingStrategy.js"></script>
+<script src="meetingMenu.js"></script>
+<script src="markdown-it.min.js"></script><script src="chatMarkdown.js"></script>
+<script src="chatPictures.js"></script>
+<script src="workRhythm.js"></script><script src="workFlair.js"></script><script src="workArt.js"></script>
+<script src="deskStatus.js"></script><script src="brief.js"></script><script src="requests.js"></script>
+<script src="friendship.js"></script><script src="roofDeck.js"></script><script src="roomPlan.js"></script><script src="freePlan.js"></script><script src="footTraffic.js"></script><script src="walkSocial.js"></script><script src="encounters.js"></script><script src="companionCats.js"></script><script src="rooftop.js"></script><script src="breakPlan.js"></script>
+<script src="furniture.js"></script><script src="floorShop.js"></script><script src="freeEditor.js"></script><script src="lifeShop.js"></script><script src="afterHours.js"></script><script src="duplex.js"></script>
+<script src="folderWalk.js"></script><script src="workFiles.js"></script><script src="handoff.js"></script><script src="codexDispatch.js"></script>
+<script src="scene.js"></script><script src="catJournal.js"></script><script src="leisureGuides.js"></script><script src="loungePanel.js"></script><script src="usage.js"></script><script src="guideContent.js"></script><script src="userGuide.js"></script><script src="onboarding.js"></script><script src="wishArt.js"></script><script src="pastimes.js"></script><script src="storyCatalog.js"></script><script src="storyDirection.js"></script><script src="storyStage.js"></script><script src="storySpeech.js"></script><script src="storyVignettes.js"></script><script src="studioGrowth.js"></script><script src="storyCampaign.js"></script><script src="dailyReceipt.js"></script><script src="studio.js"></script>
+</body></html>
