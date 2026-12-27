@@ -216,8 +216,13 @@ struct DiscussionSource {
         var meetings=[String:WorkRow]()
         var assessments=[String:WorkRow]()
         var status:WorkRow
-        func decorate(_ book:StudioBook) -> WorkRow {
+        func decorate(_ book:StudioBook, english:Bool=false) -> WorkRow {
             var data=book.json
+            // A user can explicitly name the cat 年糕. Only localize an unset name.
+            if english, !book.hasCustomCatName, var leisure=data["leisure"] as? WorkRow {
+                leisure["catName"]="Mochi"
+                data["leisure"]=leisure
+            }
             if !meetings.isEmpty || !assessments.isEmpty {
                 data["parcels"]=book.parcels.map { item -> WorkRow in
                     var row=item.json
@@ -243,7 +248,8 @@ struct DiscussionSource {
 
         mutating func dismissConfirmation(_ nonce:String) {answered.insert(nonce)}
 
-        func project(_ rows:[WorkRow],now:Double=Date().timeIntervalSince1970)->Feed {
+        func project(_ rows:[WorkRow],now:Double=Date().timeIntervalSince1970,
+                     localize:(String)->String = { $0 })->Feed {
             var feed=Feed(rows:rows,status:status)
             var leads=[String:Int]()
             for (i,row) in rows.enumerated() where row["parent"] as? String == "" && row["guest"]==nil {
@@ -263,6 +269,7 @@ struct DiscussionSource {
                         }
                     } else {details["state"]="expired";details["note"]="会前确认已过期"}
                 }
+                if let note=details["note"] as? String { details["note"]=localize(note) }
                 feed.assessments[key]=details
                 if let i=leads[key] {feed.rows[i]["assessment"]=details}
             }
@@ -270,6 +277,10 @@ struct DiscussionSource {
             for var session in sessions where (-5.0...86400.0).contains(now-session.at) {
                 let lead=leads[session.key]
                 session.reconcile(active:lead.map {StudioFloor.active(rows[$0])} ?? false,now:now)
+                // Never translate a participant's speech or alter the saved meeting.
+                for i in session.messages.indices where session.messages[i].speaker=="system" {
+                    session.messages[i].text=localize(session.messages[i].text)
+                }
                 feed.meetings[session.key]=session.json
                 guard let i=lead else {continue}
                 feed.rows[i]["discussion"]=session.json

@@ -410,13 +410,16 @@ final class CodexDispatch {
 
     /// Approval details travel only on this process's private pipes, never in
     /// saved receipts. Older/noninteractive helpers retain their EOF framing.
-    static func run(_ req:WorkRow,script:URL?,channel:DispatchDecisionChannel? = nil,onEvent:(WorkRow)->Void) {
+    static func run(_ req:WorkRow,script:URL?,channel:DispatchDecisionChannel? = nil,english:Bool = false,onEvent:(WorkRow)->Void) {
         let failure:WorkRow=["state":"refused","error":"无法启动本机派工服务。"]
         guard let script,script.isFileURL,script.resolvingSymlinksInPath().path==script.path,
               let bytes=try? JSONSerialization.data(withJSONObject:req) else {onEvent(failure);return}
         let process=Process(),input=Pipe(),output=Pipe()
         process.executableURL=StudioPython.runtime()
         process.arguments=["-I","-B",script.path]+(channel == nil ? [] : ["--interactive"])
+        // The helper formats labels before combining them with verbatim commands.
+        // Keep language out of the request, approval decisions and saved receipts.
+        if channel != nil { process.environment=approvalEnvironment(english:english) }
         process.standardInput=input
         process.standardOutput=output
         process.standardError=FileHandle.nullDevice
@@ -453,5 +456,11 @@ final class CodexDispatch {
         process.waitUntilExit()
         // Only unresolved reservations accept this final fallback.
         onEvent(["state":"unknown","error":unknown])
+    }
+
+    static func approvalEnvironment(english:Bool) -> [String:String] {
+        var env=ProcessInfo.processInfo.environment
+        env["NEON_APPROVAL_LANGUAGE"]=english ? "en":"zh"
+        return env
     }
 }

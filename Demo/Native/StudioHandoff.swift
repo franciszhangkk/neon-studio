@@ -77,19 +77,19 @@ struct StudioHandoff {
 
     /// Scrub common private material before the editable preview. Human
     /// review is still required, including for names or free-form secrets.
-    static func excerpt(_ body:WorkRow?,folder:String,studio:String,spaceLabels:Bool=false) -> String? {
+    static func excerpt(_ body:WorkRow?,folder:String,studio:String,spaceLabels:Bool=false,english:Bool=false) -> String? {
         guard folder.hasPrefix("/"), Self.validStudio(studio), StudioFloor.folderID(folder)==studio,
               let messages=body?["messages"] as? [WorkRow],
               let reply=messages.last(where:{ $0["role"] as? String=="assistant" &&
                   $0["final"] as? Bool==true && $0["questions"]==nil }),
               let raw=reply["text"] as? String else {return nil}
-        return redacted(raw,spaceLabels:spaceLabels)
+        return redacted(raw,spaceLabels:spaceLabels,english:english)
     }
 
     /// Read only a verified summary turn's final public reply. The caller
     /// binds the request to its receipt before reading; incomplete or oversized
     /// results must be reviewed in the source application, never cut silently.
-    static func summaryText(_ body:WorkRow?,folder:String,studio:String) -> String? {
+    static func summaryText(_ body:WorkRow?,folder:String,studio:String,english:Bool=false) -> String? {
         guard folder.hasPrefix("/"), Self.validStudio(studio), StudioFloor.folderID(folder)==studio,
               body?["truncated"] as? Bool != true,
               let messages=body?["messages"] as? [WorkRow],
@@ -97,26 +97,26 @@ struct StudioHandoff {
                   $0["final"] as? Bool==true && $0["questions"]==nil }),
               reply["truncated"] as? Bool != true,
               let raw=reply["text"] as? String,raw.utf8.count<=120000,
-              let text=redacted(raw,characterLimit:nil),text.utf8.count<=120000 else {return nil}
+              let text=redacted(raw,characterLimit:nil,english:english),text.utf8.count<=120000 else {return nil}
         return text
     }
 
     /// Reuse the same privacy rules for optional local conversation names.
-    static func redacted(_ raw:String,spaceLabels:Bool=false,characterLimit:Int?=1500) -> String? {
+    static func redacted(_ raw:String,spaceLabels:Bool=false,characterLimit:Int?=1500,english:Bool=false) -> String? {
         // Full summary callers have already bounded their input by bytes.
         let prefix=raw.unicodeScalars.prefix(characterLimit==nil ? raw.unicodeScalars.count : 6000)
         var text=String(prefix)
         // Remove embedded files, link destinations and credentials. Bound the
         // input to avoid scanning a whole transcript or a large data URL.
         let filters = [
-            (#"(?is)-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\z)"#,"［已隐藏私钥］"),
+            (#"(?is)-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\z)"#,english ? "[Private key hidden]" : "［已隐藏私钥］"),
             (#"!?\[([^\]\r\n]{0,256})\]\([^\r\n)]*(?:\)|\z)"#,spaceLabels ? " $1 " : "$1"),
-            (#"(?im)^.*(?:\b(?:api[-_]?key|access[-_]?key|[\w-]*token|password|passwd|[\w-]*secret|authorization|cookie)\b[\"']?\s*[:=]|密码[：:=]|bearer\s+\S|(?:sk-|gh[pousr]_)[\w-]{12}|@handoff\s+[a-f0-9]{12}|data:\S+;base64,).*$"#,"［已隐藏敏感内容］"),
+            (#"(?im)^.*(?:\b(?:api[-_]?key|access[-_]?key|[\w-]*token|password|passwd|[\w-]*secret|authorization|cookie)\b[\"']?\s*[:=]|密码[：:=]|bearer\s+\S|(?:sk-|gh[pousr]_)[\w-]{12}|@handoff\s+[a-f0-9]{12}|data:\S+;base64,).*$"#,english ? "[Sensitive content hidden]" : "［已隐藏敏感内容］"),
             // An email can only start at the beginning of its non-space,
             // non-@ run. Retrying every suffix cannot find another match,
             // but makes long unbroken summaries quadratic to scan.
-            (#"(?i)(?:https?://\S+|(?<![^\s@])[^\s@]+@[^\s@]+\.[^\s@]+)"#,"［已隐藏地址］"),
-            (#"(?im)(?:file://|~?/+(?:Users|Volumes|home|private|var|tmp|etc|opt|usr|Library|Applications|System)/|(?:^|[\s(\"'【（：:])(?:~?/|[a-z]:\\)(?=\S)).*$"#,"［已隐藏本地路径］")
+            (#"(?i)(?:https?://\S+|(?<![^\s@])[^\s@]+@[^\s@]+\.[^\s@]+)"#,english ? "[Address hidden]" : "［已隐藏地址］"),
+            (#"(?im)(?:file://|~?/+(?:Users|Volumes|home|private|var|tmp|etc|opt|usr|Library|Applications|System)/|(?:^|[\s(\"'【（：:])(?:~?/|[a-z]:\\)(?=\S)).*$"#,english ? "[Local path hidden]" : "［已隐藏本地路径］")
         ]
         for (pattern,mask) in filters {
             text=text.replacingOccurrences(of:pattern,with:mask,options:.regularExpression)
@@ -124,7 +124,7 @@ struct StudioHandoff {
         text=text.replacingOccurrences(of:"\0",with:"").trimmingCharacters(in:.whitespacesAndNewlines)
         guard !text.isEmpty else {return nil}
         if let limit=characterLimit, prefix.endIndex != raw.endIndex || text.unicodeScalars.count>limit {
-            return String(text.unicodeScalars.prefix(max(0,limit-20))) + "\n…（仅摘录部分回复）"
+            return String(text.unicodeScalars.prefix(max(0,limit-20))) + (english ? "\n… (excerpt only)" : "\n…（仅摘录部分回复）")
         }
         return text
     }

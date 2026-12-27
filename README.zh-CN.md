@@ -16,9 +16,9 @@
 | 你使用的版本 | 安装方法 |
 | --- | --- |
 | Mac 独立版 | 点击上方按钮下载最新版 `NeonStudio-Universal.dmg`，打开后把「霓虹工作室」（Neon Studio）拖入「应用程序」。可在 [Releases](https://github.com/franciszhangkk/neon-studio/releases/latest) 查看校验文件和签名说明。 |
-| Cindy 完整版 | 在 **Cindy 插件商店** 搜索「霓虹工作室」，直接安装并启用。需 Apple 芯片 Mac。 |
+| Cindy 完整版 | 在 Apple 芯片 Mac 上[下载完整插件](https://github.com/franciszhangkk/neon-studio/releases/latest/download/NeonStudio-Full-macos-arm64.cindy)，将 `.cindy` 文件导入 Cindy 0.1.200 或更新版本。也可以在 **Cindy 插件商店** 搜索「霓虹工作室」。 |
 
-两个版本任选其一，切换前请先退出正在运行的版本。GitHub Releases 仅提供独立版及校验文件。独立版正式包内置 Python。若系统阻止打开，请先核对下载来源、校验值及该版本的签名说明。
+两个版本任选其一，切换前请先退出正在运行的版本。两个正式包均已内置 Python。若系统阻止打开，请先核对下载来源、校验值及该版本的签名说明。
 
 **切换语言。** 在菜单栏的「Language / 语言」里选择简体中文或 English，退出并重新打开工作室后生效。
 

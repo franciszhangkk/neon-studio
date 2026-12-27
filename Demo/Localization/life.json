@@ -1,4 +1,7 @@
 {
+  "navigation.css": {
+    "@media(max-width:900px){": "@media(max-width:1170px){"
+  },
   "storyCatalog.js": {
     "严禁在楼上谈工作": "No Shop Talk Upstairs",
     "开张第一个摸鱼角，严防违禁词": "Open a break room and ban a few choice words",
@@ -825,7 +828,7 @@
     "‹ 各层动态": "‹ All floors",
     "常驻生活伙伴": "Story friend",
     "已归档": "Archived",
-    "<small>喜欢": "<small>Likes · ",
+    "<small>喜欢": "<small>Likes ",
     "空闲出游": "Free time",
     "交付后休息": "After delivery",
     "手动邀请": "Invited",
@@ -1043,6 +1046,7 @@
     "从天台到汤池，整栋工作室的灯火都藏在瓶中。": "Every light from roof to spa shines in this bottle."
   },
   "leisure.js": {
+    "function hobbyName(kind){": "function hobbyName(kind){\n return ({cat:'petting cats',feed:'feeding fish',arcade:'playing arcade games',ramen:'eating ramen'})[kind]||''\n}\nfunction hobbyLabel(kind){",
     "第一晚": "First Night",
     "在地毯上打个盹，今晚就住这儿了。": "One nap on this rug and I’m moving in.",
     "毛线大作战": "The Yarn Wars",
@@ -1086,6 +1090,7 @@
     "这汤真香！": "Great broth!"
   },
   "leisureGuides.js": {
+    "hobbyName(k)": "hobbyLabel(k)",
     "<div class=\"tabs\" aria-label=\"模拟庭院交付天数\">": "<div class=\"tabs\" aria-label=\"Simulate garden delivery days\">",
     " 天": "d",
     "初建": "Start",
@@ -1103,7 +1108,7 @@
     "庭院": "Garden",
     "这位同事已经回工位了": "Back at work already",
     "休息区同事": "Lounge team",
-    "添置": "Add",
+    "添置": "Add ",
     " 最爱": " loves ",
     "，点头像再看一次。": ". Tap the portrait to replay.",
     "同事回工位了，选一位空闲的同事吧。": "Back at work. Choose someone free.",
@@ -1265,6 +1270,7 @@
     "真想多坐一会儿。": "Let’s stay."
   },
   "social.js": {
+    "hobbyName(p.hobby)": "hobbyLabel(p.hobby)",
     "聊天": "Chat",
     "吃拉面": "Ramen",
     "庆祝": "Celebrate",

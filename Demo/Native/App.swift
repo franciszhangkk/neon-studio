@@ -53,9 +53,9 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
     private let dispatches=CodexDispatch()
     private lazy var desktopApprovals:StudioCodexApprovals = {
         #if STUDIO_E2E
-        let bridge=StudioCodexApprovals(directory:StudioAcceptance.root.appendingPathComponent("CodexApprovalRelays"))
+        let bridge=StudioCodexApprovals(directory:StudioAcceptance.root.appendingPathComponent("CodexApprovalRelays"),english:StudioLanguage.english)
         #else
-        let bridge=StudioCodexApprovals()
+        let bridge=StudioCodexApprovals(english:StudioLanguage.english)
         #endif
         bridge.onChange = { [weak self] in self?.publish() }
         bridge.onResult = { [weak self] id,approval,status in
@@ -362,7 +362,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
                 if error.isEmpty {
                     self.collaborationPrepared=true
                     if self.suspended.isEmpty {self.collaboration.start()}
-                } else {self.collaboration.unavailable(studioText("旧入口尚未安全撤销：", "Could not safely disable the old connection. ")+error)}
+                } else {self.collaboration.unavailable(studioText("旧入口尚未安全撤销：", "Could not safely disable the old connection. ")+StudioLanguage.notice(error))}
                 self.refreshDiscussion()
             }
         }
@@ -566,7 +566,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
     private func applyObservedRows(freshObservation:Bool=false) {
         // Always project onto the latest host rows, even if the meeting read
         // started before a new turn, source disconnect or host completion.
-        var feed=discussionSnapshot?.project(latestPlatformRows) ?? DiscussionSource.Feed(rows:latestPlatformRows,status:[:])
+        var feed=discussionSnapshot?.project(latestPlatformRows,localize:StudioLanguage.notice) ?? DiscussionSource.Feed(rows:latestPlatformRows,status:[:])
         // Old mailbox confirmations carry no authority in the native runtime.
         feed.status["confirmations"]=[WorkRow]()
         discussionFeed=feed
@@ -575,7 +575,9 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
         dispatches.reconcile(all)
         names[legacy]=URL(fileURLWithPath:project).lastPathComponent
         for row in all {
-            if let id=row["studio"] as? String,let title=row["folderName"] as? String {names[id]=title}
+            if let id=row["studio"] as? String,let title=row["folderName"] as? String {
+                names[id] = row["temporary"] as? Bool == true ? studioText("临时工作区","Temporary room") : title
+            }
         }
         var next=book
         let changed=next.prepare(all,legacy:legacy,legacyName:URL(fileURLWithPath:project).lastPathComponent)
@@ -758,7 +760,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
             "projectAccess":actionProjects,
             "discussionStatus":discussionStatus,"names":names.filter{relevant.contains($0.key)},
             "prefs":preference,"project":URL(fileURLWithPath:project).lastPathComponent,
-            "book":discussionFeed.decorate(book), "rows":visible.map(replies.decorate),"issue":issue,"warning":warning,"pinned":pinned]
+            "book":discussionFeed.decorate(book,english:StudioLanguage.english), "rows":visible.map(replies.decorate),"issue":issue,"warning":warning,"pinned":pinned]
         payload["storyReceipt"]=storyReceipt
         payload["away"]=report
         payload["codexDesktopApprovals"]=desktopApprovals.status
@@ -1086,7 +1088,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
                         }
                     },onEvent:receive)
                 } else {
-                    CodexDispatch.run(work,script:script,channel:approvalChannel,onEvent:receive)
+                    CodexDispatch.run(work,script:script,channel:approvalChannel,english:StudioLanguage.english,onEvent:receive)
                 }
             }
         }
@@ -1120,7 +1122,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
                 let since=max(controller.launched,Date().timeIntervalSince1970-300)
                 return ProfileCatalog(studio:studio,keys:keys,
                     visible:StudioFloor.visible(ledger.rows,since:since,parcels:ledger.parcels),
-                    desk:ledger,disabled:controller.disabledSources,taskSpeech:controller.taskSpeech)
+                    desk:ledger,disabled:controller.disabledSources,taskSpeech:controller.taskSpeech,english:StudioLanguage.english)
             }
             guard let page=snapshot(self) else {return respond(invalid)}
             guard page.entries.contains(where:\.readFinal) else {
@@ -1171,7 +1173,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
             queue.async {
                 var folder=""
                 let body=source.read(ticket.threadId,turn:ticket.turnId,projectFolder:{folder=$0})
-                let text=StudioHandoff.summaryText(body,folder:folder,studio:studio)
+                let text=StudioHandoff.summaryText(body,folder:folder,studio:studio,english:StudioLanguage.english)
                 DispatchQueue.main.async {
                     guard authorized() != nil else {return respond(invalid)}
                     if let text {respond(["ok":true,"text":text,"at":ticket.at])}
@@ -1185,7 +1187,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
             queue.async {
                 var folder=""
                 let body=source.read(parcel.id,turn:parcel.turn,projectFolder:{folder=$0})
-                let text=StudioHandoff.excerpt(body,folder:folder,studio:studio)
+                let text=StudioHandoff.excerpt(body,folder:folder,studio:studio,english:StudioLanguage.english)
                 DispatchQueue.main.async {
                     if let text {respond(["ok":true,"text":text])}
                     else {respond(StudioHandoff.error(studioText("这份交付没有可提取的最终回复。", "This delivery has no final reply to extract.")))}

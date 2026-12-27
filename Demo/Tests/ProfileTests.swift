@@ -10,9 +10,9 @@ import Foundation
                             "parent":"","taskFocus":["subject":"气泡","intent":"tune"],"prompt":"PRIVATE"]
         let current=owner+"/new"
         func page(_ keys:[String],rows:[WorkRow]=[active],visible:[WorkRow]=[active],
-                  parcels:[Parcel]=[archive],disabled:Set<String>=[],speech:Bool=true) -> ProfileCatalog? {
+                  parcels:[Parcel]=[archive],disabled:Set<String>=[],speech:Bool=true,english:Bool=false) -> ProfileCatalog? {
             ProfileCatalog(studio:studio,keys:keys,visible:visible,
-                desk:StudioHandoff(rows:rows,parcels:parcels),disabled:disabled,taskSpeech:speech)
+                desk:StudioHandoff(rows:rows,parcels:parcels),disabled:disabled,taskSpeech:speech,english:english)
         }
         precondition(page([])==nil && page(Array(repeating:current,count:13))==nil)
         precondition(page([owner+"/../escape","untrusted","cindy:guess/main"])!.entries.isEmpty)
@@ -26,6 +26,10 @@ import Foundation
         let copy=Parcel(id:owner,turn:"new",at:1,assistants:0,studio:studio)
         let inFlight=page([current],parcels:[copy])!.items { _ in preconditionFailure("read a working turn") }
         precondition(inFlight.first?["title"] as? String=="调整气泡")
+        let en=page([current],english:true)!.items { _ in preconditionFailure("read a working turn") }.first!
+        precondition(en["title"] as? String=="" && en["controlledFocus"] as? [String:String]==["subject":"气泡","intent":"tune"])
+        let muted=page([current],speech:false,english:true)!.items { _ in preconditionFailure("speech disabled") }
+        precondition(muted.first?["controlledFocus"]==nil)
         for blocked in [page([current,archive.key],disabled:["codex"]),page([current,archive.key],speech:false)] {
             let rows=blocked!.items{ _ in preconditionFailure("disabled provider") }
             precondition(rows.count==2 && rows.allSatisfy{$0["title"] as? String=="" && $0["unavailable"] as? Bool==true})

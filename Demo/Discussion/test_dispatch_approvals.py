@@ -55,6 +55,89 @@ class ApprovalTests(unittest.TestCase):
     def resolve(self, number=42):
         self.bridge.handle(dict(method='serverRequest/resolved', params=dict(threadId=self.thread, requestId=number)))
 
+    @patch.object(module, '_ENGLISH', True)
+    def test_english_labels_preserve_commands_paths_and_multiline_messages(self):
+        command = 'echo "测试"\n\n工作目录\n允许本轮\n\n命令\npwd'
+        reason = '原因\n\n工具参数\n调整按钮'
+        request = self.request(reason=reason, networkApprovalContext={'host': 'example.invalid'})
+        request['params'].update(command=command, cwd='/tmp/工作目录', **{'工具': '工具参数'})
+        self.assertTrue(self.bridge.handle(request))
+        card = self.events[-1]
+        self.assertEqual((card['title'], card['allowLabel']), ('Run command', 'Allow once'))
+        self.assertIn('concurrent requests to the same network destination', card['details'])
+        self.assertIn('Command\n' + command + '\n\nWorking directory\n/tmp/工作目录', card['details'])
+        self.assertIn('Reason\n' + reason, card['details'])
+        self.assertIn('工具\n工具参数', card['details'])  # Unrecognized external key and value.
+        self.assertTrue(card['canAllow'])
+        self.bridge.decide(self.decision())
+        self.assertEqual(self.sent[-1], dict(id=42, result={'decision': 'accept'}))
+
+    @patch.object(module, '_ENGLISH', True)
+    def test_english_turn_and_app_scope_match_unchanged_host_decisions(self):
+        permissions = {'fileSystem': {'write': ['/tmp/文件修改']}}
+        self.bridge.handle(self.request(1, method='permissions', permissions=permissions))
+        event = self.events[-1]
+        self.assertEqual(event['allowLabel'], 'Allow for this turn')
+        self.assertIn('this turn only', event['details'])
+        self.assertIn('/tmp/文件修改', event['details'])
+        self.bridge.decide(self.decision())
+        self.assertEqual(self.sent[-1]['result'], dict(permissions=permissions, scope='turn'))
+        self.resolve(1)
+        request = computer_request(self.thread, self.turn)
+        request['params']['message'] = '允许本轮\n\n工作目录\n命令'
+        request['params']['_meta']['tool_params_display'][0]['value'] = '应用'
+        self.assertTrue(self.bridge.handle(request))
+        card = self.events[-1]
+        self.assertEqual((card['title'], card['allowLabel']), ('Allow app access', 'Allow for this chat'))
+        for fragment in ('This chat only', 'view and control', '“Always allow” will not be saved',
+                         'App\n应用', 'App identifier\ncom.example.App', 'access extends beyond this action',
+                         'Risk level\nlow', 'Codex request\n' + request['params']['message']):
+            self.assertIn(fragment, card['details'])
+        self.bridge.decide(self.decision())
+        self.assertEqual(self.sent[-1]['result']['_meta'], {'persist': 'session'})
+
+    @patch.object(module, '_ENGLISH', True)
+    def test_english_deny_only_warnings_and_display_bounds(self):
+        self.bridge.handle(self.request(1, method='fileChange', grantRoot='/tmp'))
+        self.assertFalse(self.events[-1]['canAllow'])
+        self.assertEqual(self.events[-1]['title'], 'Edit files')
+        self.assertIn('session-wide folder access', self.events[-1]['details'])
+        self.bridge.handle(self.request(2, reason='x' * module.MAX_DETAILS))
+        self.assertFalse(self.events[-1]['canAllow'])
+        self.assertIn('only deny', self.events[-1]['details'])
+        self.bridge.handle(self.request(3, availableDecisions=['cancel']))
+        self.assertFalse(self.events[-1]['canAllow'])
+        self.assertIn('permission scope', self.events[-1]['details'])
+        self.assertTrue(all(len(event['details'].encode()) <= module.MAX_DETAILS for event in self.events))
+
+    @patch.object(module, '_ENGLISH', True)
+    def test_english_tool_keeps_original_arguments_and_one_time_decision(self):
+        self.deepseek()
+        arguments = '{"command":"echo 允许此对话"}'
+        self.event('tool/call', turn=4, callId='call-1', name='exec', arguments=arguments)
+        self.event('approval/asked', id='audit-1', toolName='exec', callId='call-1')
+        self.bridge.handle(dict(id='rpc-1', method='approval/request', params=dict(
+            sessionId='session-synthetic', toolName='exec', callId='call-1', reason='执行工具')))
+        event = self.events[-1]
+        self.assertEqual((event['title'], event['allowLabel']), ('Run tool', 'Allow once'))
+        self.assertIn('Tool arguments\n' + arguments, event['details'])
+        self.assertIn('Reason\n执行工具', event['details'])
+        self.bridge.decide(self.decision())
+        self.assertEqual(self.sent[-1]['result'], {'outcome': 'allowed-once'})
+
+    def test_approval_language_is_private_to_the_helper(self):
+        code = """import os,sys
+sys.path.insert(0,sys.argv[1])
+import dispatch_approvals
+assert 'NEON_APPROVAL_LANGUAGE' not in os.environ
+print(dispatch_approvals._label('允许本轮'))
+"""
+        for language, expected in [('en', 'Allow for this turn'), ('zh', '允许本轮')]:
+            output = subprocess.check_output(
+                [sys.executable, '-I', '-B', '-c', code, str(Path(__file__).resolve().parent)],
+                text=True, env=dict(os.environ, NEON_APPROVAL_LANGUAGE=language))
+            self.assertEqual(output.strip(), expected)
+
     def test_allow_and_deny_wait_for_host_ack_and_are_one_shot(self):
         for number, choice, expected in [(1, 'allow', 'accept'), (2, 'deny', 'decline')]:
             self.bridge.handle(self.request(number))

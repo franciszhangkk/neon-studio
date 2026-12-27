@@ -10,7 +10,7 @@ from zipfile import ZipFile
 
 root = Path(__file__).resolve().parents[2]
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--report', type=Path, default=root / '发布包/Cindy完整插件验证版/1.8.11/package-report.json')
+parser.add_argument('--report', type=Path, default=root / '发布包/Cindy完整插件验证版/1.8.12/package-report.json')
 parser.add_argument('--candidate', type=Path, default=root / '.build/StudioPluginCandidate.app')
 args = parser.parse_args()
 report = json.loads(args.report.read_text())

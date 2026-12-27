@@ -2,7 +2,7 @@
 window.StudioGuide=(()=>{
  const {groups,topics}=window.StudioGuideContent;
  const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
- const normalize=s=>String(s??'').toLocaleLowerCase().replace(/\s+/g,'');
+ const normalize=s=>String(s??'').toLowerCase().replace(/[^\p{L}\p{N}⌘]+/gu,' ').trim();
  const byID=new Map(topics.map(t=>[t.id,t]));
  const visuals={connect:['connect','connect'],missing:['connect','connect'],delivery:['delivery','delivery'],shop:['shop','shop'],rooms:['expand','expand'],meeting:['meeting','meeting'],collaboration:['meeting','meeting'],'meeting-rules':['meeting','meeting'],leisure:['rest','rest']};
  const practices=new Set(['delivery','shop','expand','meeting','handoff']);
@@ -31,18 +31,32 @@ window.StudioGuide=(()=>{
    if(window.webkit?.messageHandlers?.office)window.webkit.messageHandlers.office.postMessage({action:'guideSeen',value:''});
    else try{localStorage.setItem('neon.guideSeen','1')}catch{}
  }
- function matches(t,term){
-   const fields=[t.title,t.summary,t.keywords,...t.steps,t.note||'',t.when,t.outcome,t.scenario?.text,...(t.flow||[]).map(s=>s.label+' '+s.description),...(t.modes||[]).map(s=>s.title+' '+s.description)].map(normalize).join(' ');
-   return term.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean).every(word=>fields.includes(normalize(word)))
+ const searchIndex=topics.map(t=>({
+   topic:t,title:normalize(t.title),keywords:normalize(t.keywords).split(' '),
+   text:normalize([t.title,t.keywords,t.summary,...t.steps,t.note,t.when,t.outcome,t.goLabel,t.scenario?.title,t.scenario?.text,
+     ...(t.flow||[]).map(s=>s.label+' '+s.description),...(t.modes||[]).map(s=>s.title+' '+s.description)].join(' '))
+ }));
+ function search(term){
+   const words=normalize(term).split(' ').filter(Boolean);
+   if(!words.length)return [];
+   // Match English prefixes at word boundaries (cat, cats), and Chinese anywhere in a phrase.
+   const has=(text,word,exact=false)=>/^[a-z0-9]/.test(word)?(' '+text+' ').includes(' '+word+(exact?' ':'')):text.includes(word);
+   const ranked=[];
+   for(const {topic,title,keywords,text} of searchIndex){
+     if(!words.every(word=>has(text,word)))continue;
+     const score=words.reduce((sum,word)=>sum+(keywords.includes(word)?2:0)+(has(title,word,true)?1:0),0);
+     ranked.push({topic,score});
+   }
+   return ranked.sort((a,b)=>b.score-a.score).map(r=>r.topic)
  }
  function catalog(open){root.dataset.catalog=String(open);root.querySelector('[data-guide-catalog]').setAttribute('aria-expanded',String(open))}
  function topicButton(t,result=false){
    return `<button type="button" data-guide-topic="${esc(t.id)}" ${t.id===current?'aria-current="page"':''}><span>${esc(t.title)}</span>${result?'<small>'+esc(t.group)+'</small>':''}</button>`
  }
  function renderNav(){
-   const searching=!!query.trim(),results=topics.filter(t=>matches(t,query));
+   const searching=!!query.trim(),results=searching?search(query):topics;
    root.querySelector('[data-guide-clear]').hidden=!query;
-   root.querySelector('#guideCount').textContent=searching?results.length+' 个结果':topics.length+' 篇使用说明';
+   root.querySelector('#guideCount').textContent=!searching?topics.length+' 篇使用说明':results.length===1?'1 个结果':results.length+' 个结果';
    nav.innerHTML=searching?(results.length?results.map(t=>topicButton(t,true)).join(''):'<div class="guideNoResults"><b>暂时没找到</b><p>试试「连接」「怎么回答」或「交接」。</p><button type="button" data-guide-clear>查看全部说明</button></div>'):
      groups.map((g,i)=>`<section><h2><span>${String(i+1).padStart(2,'0')}</span>${esc(g)}</h2>${topics.filter(t=>t.group===g).map(t=>topicButton(t)).join('')}</section>`).join('')
  }

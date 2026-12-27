@@ -2,6 +2,11 @@ import Foundation
 
 @main enum HandoffTests {
     static func main() throws {
+        let masked=StudioHandoff.redacted("Keep\nhttps://example.org\n/tmp/foo\nsecret: synthetic",english:true)!
+        for part in ["Keep","[Address hidden]","[Local path hidden]","[Sensitive content hidden]"] {
+            precondition(masked.contains(part))
+        }
+        precondition(StudioHandoff.redacted(String(repeating:"x",count:1600),english:true)!.hasSuffix("… (excerpt only)"))
         let folder=FileManager.default.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:false)
         defer {try? FileManager.default.removeItem(at:folder)}

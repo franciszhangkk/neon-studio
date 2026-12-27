@@ -262,7 +262,7 @@ window.StudioGrowth=(()=>{
    const badge=tier.claimed?'已点亮 ✓':tier.claimable?'可点亮 +10':'未达成';
    return `<div class="achTierRow ${state}">`+
     `<span class="achStarTag">${'★'.repeat(tier.star)}</span>`+
-    `<span class="achTierName">${esc(tier.title)}</span>`+
+    `<span class="achTierName" title="${esc(tier.title)}">${esc(tier.title)}</span>`+
     `<small>${esc(tier.label)}</small>`+
     `<em class="achTierState">${badge}</em></div>`
   }).join('');

@@ -115,6 +115,7 @@ final class StudioCodexApprovals {
         init(_ manifest:URL) {self.manifest=manifest}
     }
     private let directory:URL
+    private let english:Bool
     private let store=StudioCodexApprovalStore()
     private var connections=[String:Connection]()
     private var retryAfter=[String:Double]()
@@ -122,7 +123,10 @@ final class StudioCodexApprovals {
     var onResult:((String,String,String)->Void)?
 
     init(directory:URL=FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(
-        "Library/Application Support/NeonStudio/CodexApprovalRelays")) {self.directory=directory}
+        "Library/Application Support/NeonStudio/CodexApprovalRelays"),english:Bool=false) {
+        self.directory=directory
+        self.english=english
+    }
 
     private func manifests()->[URL] {
         let fm=FileManager.default
@@ -191,10 +195,11 @@ final class StudioCodexApprovals {
     private func start(_ manifest:URL,script:URL,studios:Set<String>) {
         let connection=Connection(manifest)
         connections[manifest.path]=connection;store.connect(connection.id)
-        DispatchQueue.global(qos:.utility).async { [weak self] in
+        DispatchQueue.global(qos:.utility).async { [weak self,english] in
             let input=Pipe(),output=Pipe(),process=connection.process
             process.executableURL=StudioPython.runtime()
             process.arguments=["-I","-B",script.path,"--manifest",manifest.path]
+            process.environment=CodexDispatch.approvalEnvironment(english:english)
             process.standardInput=input;process.standardOutput=output;process.standardError=FileHandle.nullDevice
             defer {
                 connection.channel.close()

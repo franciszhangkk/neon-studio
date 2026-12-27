@@ -254,7 +254,7 @@ window.StudioGuideContent={
       "stage": "Advanced collaboration",
       "title": "Meet in the conference room",
       "summary": "When a decision involves trade-offs or you need another pair of eyes, ask colleagues to review the lead agent’s work.",
-      "keywords": "review discussion team lead assistant",
+      "keywords": "meeting meetings review discussion team lead assistant",
       "when": "Get a second opinion or see how the lead agent and assistants divide the work.",
       "outcome": "Who is working on what, the suggestions they make and the lead agent’s decision.",
       "scenario": {
@@ -387,7 +387,7 @@ window.StudioGuideContent={
       "stage": "Advanced collaboration",
       "title": "Hand work to another agent",
       "summary": "Send selected materials and next steps to another conversation so you don’t have to explain the project again.",
-      "keywords": "transfer assign dispatch start revoke summary",
+      "keywords": "handoff hand off transfer assign dispatch start revoke summary",
       "when": "Pass an agreed plan to someone who can carry it out, or share reference material alone.",
       "outcome": "The recipient gets the text and instructions you select. Check the project archive to see whether the handoff was collected or work began.",
       "scenario": {
@@ -526,7 +526,7 @@ window.StudioGuideContent={
       "group": "Rooms and daily life",
       "title": "Cat diaries and the koi collection",
       "summary": "Completed work adds new stories to your cat’s diary and brings new residents and collectibles to the garden.",
-      "keywords": "cats koi diary cindy feeding",
+      "keywords": "pets cats koi diary cindy feeding",
       "steps": [
         "Unlock cat and koi facilities through the story or the “Shop”, then visit the leisure area to interact.",
         "Once you have a cat bed, open “Shop → Collections → Cats” to unlock more cats. There are ten, including Pidan the tabby, Xuegao the gray Maine Coon and cindy, a wide-eyed black cat. The roof and work area can each host three cats. Bring one back before swapping when full.",
@@ -585,10 +585,11 @@ window.StudioGuideContent={
     {
       "id": "display",
       "group": "Display and usage",
-      "title": "Switch display modes",
-      "summary": "Keep the team on your desktop and open the full studio when you need details.",
-      "keywords": "window desktop pixel city mini studio pin minimize",
+      "title": "Display modes and language",
+      "summary": "Choose a desktop view or change the app language from the Mac menu bar. Language changes take effect when you quit and reopen Neon Studio.",
+      "keywords": "language languages English Chinese switch change system settings window desktop pixel city mini studio pin minimize",
       "steps": [
+        "Open the Language menu in the Mac menu bar. Choose English, Simplified Chinese or Match System. With Match System, Neon Studio uses Simplified Chinese if Chinese is your first preferred language and English otherwise. Quit with ⌘Q and reopen the app when you’re ready.",
         "Use “More → View mode” in the Mac app or “View” in the menu bar to switch between Window, Pixel City and Mini Studio.",
         "Mini Studio and Pixel City sit on the desktop. Other apps can cover them. They hide when you switch to another app’s full-screen space and reappear on the desktop. The independent desktop cat can stay visible for alerts.",
         "Adjust Mini Studio’s orientation, size and position in the display menu. After using “Adjust position”, lock it in place. You can also snap it to an edge or reset its position.",
@@ -609,7 +610,7 @@ window.StudioGuideContent={
       "group": "Display and usage",
       "title": "Meet your desktop cat",
       "summary": "A little cat keeps you company at the edge of the screen and brings you updates.",
-      "keywords": "desktop cat notifications meow mute full screen",
+      "keywords": "desktop cat pet pets notifications meow mute full screen",
       "steps": [
         "Everyone gets a free default cat, including returning users. Right-click it or open “View → Desktop cat” to choose from unlocked cats.",
         "The cat can stay above other apps, even in full screen. Drag it to set its roaming area. It walks, runs and rests nearby, and stops when you move the pointer close.",

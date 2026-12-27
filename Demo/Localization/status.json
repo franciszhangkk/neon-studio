@@ -104,7 +104,7 @@
     "'已中断'": "'Stopped'",
     "'待确认'": "'Check'",
     "'最近动作'": "'Recent actions'",
-    "const api={kind,label,draw,action,history}": "const api={kind,label,draw,action,history,displayStep}"
+    "const api={kind,label,draw,action,history}": "function focusTitle(focus){const topic=subjects.get(focus?.subject);if(!topic)return '';return Object.hasOwn(verbs,focus.intent)?verbs[focus.intent]+' '+topic:topic}\n const api={kind,label,draw,action,history,displayStep,focusTitle}"
   },
   "workFlair.js": {
     "const {kind,text}=a;": "const {kind,rawText:text=a.text}=a;"

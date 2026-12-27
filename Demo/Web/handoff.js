@@ -159,7 +159,12 @@ window.studioHandoff=(()=>{
      if(page!==p||request!==p.request||p.restriction!==restriction())return;
      p.request=null;
      const items=r.ok&&Array.isArray(r.items)?r.items:[];
-     for(const k of keys)p.metadata.set(k,items.find(m=>m.key===k)||{unavailable:true});
+     for(const k of keys){
+       const item=items.find(m=>m.key===k)||{unavailable:true};
+       if(!item.title&&item.controlledFocus&&window.DeskStatus?.focusTitle)
+         item.title=window.DeskStatus.focusTitle(item.controlledFocus);
+       p.metadata.set(k,item)
+     }
      if(!p.editing)paint(p)
    })
  }
@@ -764,7 +769,7 @@ window.studioHandoff=(()=>{
      const d=sim.book.parcels.find(x=>x.key===key&&x.studio===args.studio);
      const row=sim.rows.find(x=>x.id+'/'+x.turn===key&&x.studio===args.studio);
      return {key,topic:d?.sampleTopic||row?.sampleTopic||({script:'新同事入职演出',p:'角色造型与配色',art:'员工原画',check:'工位布局验收'})[d?.id||row?.id]||'',
-       title:d?.sampleTitle||row?.sampleTitle||(row?.id==='script'?'更换员工气泡':row?.taskFocus?.subject)||'',excerpt:d?.sampleText||'',
+       title:d?.sampleTitle||row?.sampleTitle||(row?.id==='script'?'更换员工气泡':window.DeskStatus?.focusTitle?window.DeskStatus.focusTitle(row?.taskFocus):row?.taskFocus?.subject)||'',excerpt:d?.sampleText||'',
        filenames:d?.sampleFilenames??(d?.id==='art'?['员工原画.png']:[])}
    })};
    if(op==='label'){

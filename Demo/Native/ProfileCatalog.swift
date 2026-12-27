@@ -7,13 +7,14 @@ struct ProfileCatalog {
         let id: String, turn: String, source: String
         let label: String, focus: String
         let readFinal: Bool
+        let controlledFocus: [String:String]?
         var key: String { id + "/" + turn }
     }
     let studio: String
     let entries: [Entry]
 
     init?(studio:String, keys:[String], visible:[WorkRow], desk:StudioHandoff,
-          disabled:Set<String>, taskSpeech:Bool) {
+          disabled:Set<String>, taskSpeech:Bool, english:Bool=false) {
         guard StudioHandoff.validStudio(studio), (1...12).contains(keys.count),
               keys.allSatisfy({ $0.utf8.count<=300 }) else {return nil}
         self.studio=studio
@@ -47,7 +48,8 @@ struct ProfileCatalog {
             let verb=verbs[words?["intent"] ?? ""] ?? ""
             return Entry(id:id, turn:turn, source:source, label:parcel?.archiveLabel ?? "",
                          focus:subject.isEmpty ? "" : verb+subject,
-                         readFinal:enabled && parcel != nil && (row==nil || row?["state"] as? String=="done"))
+                         readFinal:enabled && parcel != nil && (row==nil || row?["state"] as? String=="done"),
+                         controlledFocus:english && !subject.isEmpty ? ["subject":subject,"intent":words?["intent"] ?? ""] : nil)
         }
     }
 
@@ -56,6 +58,12 @@ struct ProfileCatalog {
         entries.map { entry in
             var item:WorkRow=["key":entry.key,"title":entry.label.isEmpty ? entry.focus : entry.label,
                               "topic":"","excerpt":"","filenames":[String](),"unavailable":true]
+            // The English Web view shares its controlled task vocabulary with desk bubbles.
+            // Never derive a topic from an unapproved or stale Web row.
+            if entry.label.isEmpty, let focus=entry.controlledFocus {
+                item["title"]=""
+                item["controlledFocus"]=focus
+            }
             guard entry.readFinal,let content=read(entry),content.folder.hasPrefix("/"),
                   StudioFloor.folderID(content.folder)==studio else {return item}
             guard let final=StudioHandoff.excerpt(content.body,folder:content.folder,studio:studio,spaceLabels:true) else {return item}
@@ -69,6 +77,7 @@ struct ProfileCatalog {
             item["unavailable"]=false
             guard let first=lines.first else {return item}
             let title=entry.label.isEmpty ? Self.title(first) : entry.label
+            item["controlledFocus"]=nil
             item["title"]=title
             // If the first line is a short heading, the next line gives
             // better evidence than repeating that heading in both places.

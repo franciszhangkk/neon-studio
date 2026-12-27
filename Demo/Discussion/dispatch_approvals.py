@@ -10,6 +10,10 @@ import re
 import time
 import uuid
 
+# Each approval helper belongs to one studio instance. Consume its UI setting
+# here so it is never forwarded to a provider process or written to a receipt.
+_ENGLISH = os.environ.pop('NEON_APPROVAL_LANGUAGE', '') == 'en'
+
 MAX_DETAILS = 128 * 1024
 MAX_PENDING = 64
 TTL = 600
@@ -29,6 +33,57 @@ CODEX = {
     'item/permissions/requestApproval': ('permissions', '申请本轮权限'),
 }
 
+# Only fixed UI fragments belong here. Render labels before joining them to
+# provider values, which can contain blank lines and even identical labels.
+_LABELS = {
+    '执行命令': 'Run command',
+    '修改文件': 'Edit files',
+    '申请本轮权限': 'Request permissions for this turn',
+    '执行工具': 'Run tool',
+    '允许使用应用': 'Allow app access',
+    '允许此对话': 'Allow for this chat',
+    '允许本轮': 'Allow for this turn',
+    '允许本次': 'Allow once',
+    '授权范围：仅此对话，可查看和操作该应用；不会保存“始终允许”。':
+        'This chat only. Codex can view and control the app. “Always allow” will not be saved.',
+    '应用': 'App',
+    '无法核实应用名称': 'Could not verify the app name',
+    '应用标识': 'App identifier',
+    '缺失': 'Missing',
+    '来源': 'Source',
+    '触发操作（授权范围不限于此操作）': 'Triggering action (access extends beyond this action)',
+    'Codex 请求': 'Codex request',
+    '风险等级': 'Risk level',
+    'Codex 提示': 'Codex notice',
+    '命令': 'Command',
+    '工作目录': 'Working directory',
+    '原因': 'Reason',
+    '申请权限（仅本轮）': 'Requested permissions (this turn only)',
+    '本次操作申请的权限': 'Permissions requested for this action',
+    '网络访问目标': 'Network destination',
+    '操作内容': 'Actions',
+    '申请写入目录（宿主标记为会话范围）': 'Requested write directory (the host specifies session-wide access)',
+    '工具': 'Tool',
+    '工具参数': 'Tool arguments',
+    '文件修改': 'File changes',
+    '宿主提出的命令规则（此处不会保存）': 'Command rule proposed by the host (will not be saved here)',
+    '宿主提出的网络规则（此处不会保存）': 'Network rule proposed by the host (will not be saved here)',
+    '这次决定可能同时处理发往同一网络目标的并发请求。':
+        'This decision may also apply to concurrent requests to the same network destination.',
+    '审批内容过长，无法完整展示。本次只能拒绝；请缩小操作后重试。':
+        'This request is too long to display in full. You can only deny it. Try again with a smaller action.',
+    '此请求包含会话级目录授权，本版不支持在此允许。':
+        'This request includes session-wide folder access. This version cannot grant it here.',
+    '无法核实完整操作或授权范围，本次只能拒绝。':
+        'Could not verify the entire action or permission scope. You can only deny this request.',
+    '无法完整展示审批内容，本次只能拒绝。':
+        'Cannot display the full request. You can only deny it.',
+}
+
+
+def _label(text):
+    return _LABELS[text] if _ENGLISH else text
+
 
 def computer_app_request(params):
     meta = params.get('_meta')
@@ -39,7 +94,7 @@ def computer_app_request(params):
             and isinstance(meta.get('tool_name'), str) and meta['tool_name'] in COMPUTER_APP_TOOLS)
 
 
-def computer_app_details(params):
+def computer_app_details(params, label=str):
     """Recognize only the official empty application-consent form, fail closed."""
     meta, schema = params['_meta'], params.get('requestedSchema')
     tool_params, display = meta.get('tool_params'), meta.get('tool_params_display')
@@ -64,19 +119,19 @@ def computer_app_details(params):
                  and row.get('name') == 'app' and row.get('display_name') == 'App' and text(name)
                  and meta.get('riskLevel') in ('low', 'high') and text(params.get('message'))
                  and all(meta.get(key) is None or text(meta[key]) for key in ('subtitle', 'tool_call_id')))
-    lines = ['授权范围：仅此对话，可查看和操作该应用；不会保存“始终允许”。',
-             '应用\n' + (name if text(name) else '无法核实应用名称'),
-             '应用标识\n' + (app if isinstance(app, str) else '缺失'),
-             '来源\nComputer Use / ' + params['serverName'],
-             '触发操作（授权范围不限于此操作）\n' + meta['tool_name']]
-    for label, value in (('Codex 请求', params.get('message')), ('风险等级', meta.get('riskLevel')),
+    lines = [label('授权范围：仅此对话，可查看和操作该应用；不会保存“始终允许”。'),
+             label('应用') + '\n' + (name if text(name) else label('无法核实应用名称')),
+             label('应用标识') + '\n' + (app if isinstance(app, str) else label('缺失')),
+             label('来源') + '\nComputer Use / ' + params['serverName'],
+             label('触发操作（授权范围不限于此操作）') + '\n' + meta['tool_name']]
+    for title, value in (('Codex 请求', params.get('message')), ('风险等级', meta.get('riskLevel')),
                          ('Codex 提示', meta.get('subtitle'))):
         if value is not None:
-            lines.append(label + '\n' + (value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)))
+            lines.append(label(title) + '\n' + (value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)))
     return bool(can_allow), '\n\n'.join(lines)
 
 
-def describe(params, item, kind):
+def describe(params, item, kind, label=str):
     labels = {'command': '命令', 'cwd': '工作目录', 'reason': '原因',
               'permissions': '申请权限（仅本轮）', 'additionalPermissions': '本次操作申请的权限',
               'networkApprovalContext': '网络访问目标', 'commandActions': '操作内容',
@@ -91,10 +146,11 @@ def describe(params, item, kind):
             values[key] = item[key]
     lines = []
     if params.get('networkApprovalContext'):
-        lines.append('这次决定可能同时处理发往同一网络目标的并发请求。')
+        lines.append(label('这次决定可能同时处理发往同一网络目标的并发请求。'))
     for key, value in values.items():
         text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, indent=2)
-        lines.append(labels.get(key, key) + '\n' + text)
+        heading = label(labels[key]) if key in labels else key
+        lines.append(heading + '\n' + text)
     return '\n\n'.join(lines)
 
 
@@ -345,15 +401,20 @@ class Approvals:
                              and isinstance(item.get('arguments'), str))
         if details is None:
             details = describe(params, item, kind)
+        # Preserve the original size check even if a translated label is
+        # shorter. The localized display must also fit without truncation.
+        if _ENGLISH and len(details.encode()) <= MAX_DETAILS:
+            details = (computer_app_details(params, _label)[1] if kind == 'appAccess'
+                       else describe(params, item, kind, _label))
         if len(details.encode()) > MAX_DETAILS:
-            details = '审批内容过长，无法完整展示。本次只能拒绝；请缩小操作后重试。'
+            details = _label('审批内容过长，无法完整展示。本次只能拒绝；请缩小操作后重试。')
             can_allow = False
         elif not can_allow:
             warning = ('此请求包含会话级目录授权，本版不支持在此允许。' if params.get('grantRoot')
                        else '无法核实完整操作或授权范围，本次只能拒绝。')
-            details = warning + '\n\n' + details
+            details = _label(warning) + '\n\n' + details
             if len(details.encode()) > MAX_DETAILS:
-                details = '无法完整展示审批内容，本次只能拒绝。'
+                details = _label('无法完整展示审批内容，本次只能拒绝。')
         handle = str(uuid.uuid4())
         # Only the response and correlation metadata survive presentation. An
         # oversized request cannot retain an unbounded operation in memory.
@@ -362,6 +423,6 @@ class Approvals:
                                     canAllow=bool(can_allow), audit=audit,
                                     allow=self.response(msg, True) if can_allow else None,
                                     deny=self.response(msg, False))
-        self.emit(dict(self.base(handle), state='approval', kind=kind, title=title,
-                       details=details, canAllow=bool(can_allow), allowLabel=label,
+        self.emit(dict(self.base(handle), state='approval', kind=kind, title=_label(title),
+                       details=details, canAllow=bool(can_allow), allowLabel=_label(label),
                        expiresAt=time.time()+TTL))

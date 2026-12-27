@@ -75,6 +75,20 @@ struct DiscussionTests {
         finished["step"]="新监控结果"
         finished["studio"]="current-room"
         let late=cached.project([finished],now:now+1)
+        let projected=cached.project([finished],now:now+1,localize:{"en:"+$0})
+        let speech=projected.meetings[thread+"/"+turn]!["messages"] as! [WorkRow]
+        precondition((speech.last!["text"] as! String).hasPrefix("en:"))
+        precondition(!(speech.first!["text"] as! String).hasPrefix("en:"))
+        let localized=late.decorate(StudioBook(),english:true)
+        precondition((localized["leisure"] as? WorkRow)?["catName"] as? String=="Mochi")
+        var named=StudioBook()
+        named.credits=123
+        precondition(named.storyAction(#"{"op":"begin","chapter":1}"#,at:1) == .updated)
+        precondition(named.storyAction(#"{"op":"advance","chapter":1,"step":0}"#,at:1) == .updated)
+        precondition(named.storyAction(#"{"op":"advance","chapter":1,"step":1,"choice":"cafe"}"#,at:1) == .updated)
+        precondition(named.updateLeisure("cat") == .updated && named.renameCat("年糕") == .updated)
+        let custom=late.decorate(named,english:true)
+        precondition((custom["leisure"] as? WorkRow)?["catName"] as? String=="年糕")
         precondition(late.rows[0]["state"] as? String=="done" && late.rows[0]["at"] as? Double==now+1)
         precondition(late.rows[0]["step"] as? String=="新监控结果")
         precondition(late.rows[1]["state"] as? String=="failed" && late.rows[1]["studio"] as? String=="current-room")

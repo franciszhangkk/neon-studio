@@ -17,6 +17,10 @@ function topics(dir, name) {
 }
 try {
   execFileSync(process.execPath, [path.join(root, 'scripts/localize.cjs'), out]);
+  const status = require(path.join(out, 'en-deskStatus.js'));
+  assert.equal(status.focusTitle({subject:'工位',intent:'fix'}), 'Fixing desks');
+  assert.equal(status.focusTitle({subject:'气泡',intent:'tune'}), 'Tuning bubbles');
+  assert.equal(status.focusTitle({subject:'custom text',intent:'fix'}), '');
   for (const name of ['index.html', 'desktop.html', 'desktopCat.html']) {
     const zh = read(web, name), en = read(out, 'en-' + name);
     assert.match(zh, /<html lang="zh-CN"/);

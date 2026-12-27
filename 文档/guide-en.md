@@ -2,6 +2,8 @@
 
 Neon Studio runs on your Mac. You can connect your AI apps right away, explore the rooftop garden, or close the welcome screen and decide later. The free garden, default scenery, display settings and first music track are available from the start. The optional story requires no points, work time or completed tasks to begin.
 
+To [change the app language](#display), open **Language / 语言** in the Mac menu bar, choose a language, then quit and reopen Neon Studio.
+
 **Using the Chinese interface?** Chinese labels in parentheses match the original interface. The annotated screenshots show the English interface with simulated data. Open **More → Quick start** (更多 → 使用指南) for annotated screenshots and shortcuts. Browse Get started, Studio life or Teamwork in any order. Search from **More → Help center** (更多 → 查找功能说明).
 
 The connection screen updates as you set up each app. After you close it, a sticky note lets you start the story. You can hide the note and restore it from the guide. It disappears when you begin the first act. You’ll find instructions for reviewing results, shopping, expanding and collaborating on the relevant screens. Practice archiving, shopping, expanding, meetings and handoffs with sample data without affecting real tasks or points.
@@ -15,7 +17,7 @@ The top bar gives you access to the six-act story, optional wishes and daily jou
 - **Follow your work** — [Check progress and read chats](#progress) · [Answer questions and review requests](#requests) · [Review, follow up and archive](#delivery) · [Catch up after a break](#away) · [Find project files and handoff records](#files)
 - **Collaborate** — [Meet in the conference room](#meeting) · [Enable cross-platform reviews](#collaboration) · [Set meeting frequency and invitations](#meeting-rules) · [Choose review models](#models) · [Hand work to another agent](#handoff)
 - **Rooms and daily life** — [Shop with points](#shop) · [Manage project desks and expand](#rooms) · [Plan time off](#leisure) · [Arrange furniture](#furniture) · [Cat diaries and the koi collection](#pets) · [Friendships and shared activities](#friends) · [Collect photos and change the view](#collections)
-- **Display and usage** — [Switch display modes](#display) · [Meet your desktop cat](#desktop-pet) · [Customize characters and task bubbles](#appearance) · [Check usage, balances and points](#usage)
+- **Display and usage** — [Display modes and language](#display) · [Meet your desktop cat](#desktop-pet) · [Customize characters and task bubbles](#appearance) · [Check usage, balances and points](#usage)
 - **Troubleshooting** — [Missing agents or unexpected status](#missing) · [Missing meetings or handoffs](#meeting-help) · [Where your data lives](#data)
 
 ## Get started
@@ -73,7 +75,7 @@ Each room represents a project, and each working character represents a conversa
 
 In-app shortcut — **View Team** (看看工作室成员).
 
-See also — [Answer questions and review requests](#requests) · [Manage project desks and expand](#rooms) · [Switch display modes](#display)
+See also — [Answer questions and review requests](#requests) · [Manage project desks and expand](#rooms) · [Display modes and language](#display)
 
 ## Life in the studio
 
@@ -476,21 +478,22 @@ Keep a record of small milestones, change the view and choose a track for the wo
 
 In-app shortcut — **Open Collection** (打开收藏柜).
 
-See also — [Cat diaries and the koi collection](#pets) · [Friendships and shared activities](#friends) · [Switch display modes](#display)
+See also — [Cat diaries and the koi collection](#pets) · [Friendships and shared activities](#friends) · [Display modes and language](#display)
 
 ## Display and usage
 
 <a id="display"></a>
 
-### Switch display modes
+### Display modes and language
 
-Keep the team on your desktop and open the full studio when you need details.
+Choose a desktop view or change the app language from the Mac menu bar. Language changes take effect when you quit and reopen Neon Studio.
 
-1. Use **More → View mode** (更多 → 显示模式) in the Mac app or **View** (显示) in the menu bar to switch between Window, Pixel City and Mini Studio.
-2. Mini Studio and Pixel City sit on the desktop. Other apps can cover them. They hide when you switch to another app’s full-screen space and reappear on the desktop. The independent desktop cat can stay visible for alerts.
-3. Adjust Mini Studio’s orientation, size and position in the display menu. After using **Adjust position** (调整位置), lock it in place. You can also snap it to an edge or reset its position.
-4. Click an agent alert for a quick view. Opening the full studio hides desktop windows and the cat. Hide or minimize it to bring them back. The menu bar icon reopens the full studio.
-5. The pin controls whether the full window stays on top. Close it, press **⌘W** or click **↙ Desktop** (↙ 桌面) to hide it. **⌘Q** quits the app and stops monitoring.
+1. Open **Language / 语言** in the Mac menu bar. Choose **English**, **简体中文** (Simplified Chinese) or **Match System** (跟随系统). With Match System, Neon Studio uses Simplified Chinese if Chinese is your first preferred language and English otherwise. Quit with **⌘Q** and reopen the app when you’re ready.
+2. Use **More → View mode** (更多 → 显示模式) in the Mac app or **View** (显示) in the menu bar to switch between Window, Pixel City and Mini Studio.
+3. Mini Studio and Pixel City sit on the desktop. Other apps can cover them. They hide when you switch to another app’s full-screen space and reappear on the desktop. The independent desktop cat can stay visible for alerts.
+4. Adjust Mini Studio’s orientation, size and position in the display menu. After using **Adjust position** (调整位置), lock it in place. You can also snap it to an edge or reset its position.
+5. Click an agent alert for a quick view. Opening the full studio hides desktop windows and the cat. Hide or minimize it to bring them back. The menu bar icon reopens the full studio.
+6. The pin controls whether the full window stays on top. Close it, press **⌘W** or click **↙ Desktop** (↙ 桌面) to hide it. **⌘Q** quits the app and stops monitoring.
 
 > **Tip** — Display modes require the Mac app. Enable Reduce Motion in macOS to tone down animations.
 
@@ -512,7 +515,7 @@ A little cat keeps you company at the edge of the screen and brings you updates.
 
 > **Tip** — The cat never approves requests or accepts results on your behalf. Your default companion costs no points. A cat bed unlocks rooftop activities and growth.
 
-See also — [Switch display modes](#display) · [Cat diaries and the koi collection](#pets) · [Answer questions and review requests](#requests)
+See also — [Display modes and language](#display) · [Cat diaries and the koi collection](#pets) · [Answer questions and review requests](#requests)
 
 <a id="appearance"></a>
 
@@ -529,7 +532,7 @@ Customize the cast and reduce motion or on-screen text to suit your workflow.
 
 In-app shortcut — **Edit appearance** (打开造型与进退场).
 
-See also — [Switch display modes](#display) · [Where your data lives](#data)
+See also — [Display modes and language](#display) · [Where your data lives](#data)
 
 <a id="usage"></a>
 
