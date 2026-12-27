@@ -1,6 +1,12 @@
 import AppKit
 import WebKit
 
+private extension MiniOrientation {
+    var menuTitle: String {
+        studioText(title, self == .horizontal ? "Horizontal Garden" : "Vertical Tower")
+    }
+}
+
 private final class RequestPanel: NSPanel {
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
@@ -15,7 +21,7 @@ final class StudioDisplay: NSObject {
     private var scene: DesktopScene?
     private var quick: RequestPanel?
     private let companion=DesktopCat()
-    private var menu=NSMenu(title:"显示")
+    private var menu=NSMenu(title:studioText("显示", "View"))
     private var scale=50
     private var orientation: MiniOrientation = .horizontal
     private(set) var mode: StudioMode = .window
@@ -29,7 +35,7 @@ final class StudioDisplay: NSObject {
 
     static func install(in cfg: WKWebViewConfiguration) {
         for script in ["desktopControls","desktopRoster"] {
-            guard let url=Bundle.main.resourceURL?.appendingPathComponent("Web/"+script+".js"),
+            guard let url=Bundle.main.resourceURL?.appendingPathComponent("Web/"+StudioLanguage.resource(script+".js")),
                   let js=try? String(contentsOf:url,encoding:.utf8) else {continue}
             cfg.userContentController.addUserScript(WKUserScript(source:js,injectionTime:.atDocumentEnd,forMainFrameOnly:true))
         }
@@ -59,6 +65,7 @@ final class StudioDisplay: NSObject {
         #endif
         let displayItem=NSMenuItem(title:menu.title,action:nil,keyEquivalent:"")
         main.addItem(displayItem)
+        main.addItem(languageItem())
         displayItem.submenu=menu
         rebuild()
     }
@@ -72,42 +79,42 @@ final class StudioDisplay: NSObject {
             item.state=m == mode ? .on : .off
         }
         menu.addItem(.separator())
-        let catItem=NSMenuItem(title:"桌面猫",action:nil,keyEquivalent:"")
+        let catItem=NSMenuItem(title:studioText("桌面猫", "Desktop Cat"),action:nil,keyEquivalent:"")
         catItem.submenu=companion.makeMenu();menu.addItem(catItem)
         if mode == .mini {
             menu.addItem(.separator())
             for direction in MiniOrientation.allCases {
-                let item=menu.addItem(withTitle:direction.title,action:#selector(orientMini(_:)),keyEquivalent:"")
+                let item=menu.addItem(withTitle:direction.menuTitle,action:#selector(orientMini(_:)),keyEquivalent:"")
                 item.target=self
                 item.representedObject=direction.rawValue
                 item.state=direction == orientation ? .on : .off
             }
             menu.addItem(.separator())
-            menu.addItem(withTitle:scene?.isPlacing == true ? "完成并锁定位置" : "调整位置…",
+            menu.addItem(withTitle:scene?.isPlacing == true ? studioText("完成并锁定位置", "Lock Position") : studioText("调整位置…", "Adjust Position…"),
                          action:#selector(placeMini),keyEquivalent:"").target=self
             if scene?.isPlacing == true {
-                menu.addItem(withTitle:"取消位置调整",action:#selector(cancelPlacement),keyEquivalent:"").target=self
+                menu.addItem(withTitle:studioText("取消位置调整", "Cancel Repositioning"),action:#selector(cancelPlacement),keyEquivalent:"").target=self
             }
-            let anchors=NSMenu(title:"快速摆放")
+            let anchors=NSMenu(title:studioText("快速摆放", "Quick Placement"))
             let anchorItem=NSMenuItem(title:anchors.title,action:nil,keyEquivalent:"")
             anchorItem.submenu=anchors;menu.addItem(anchorItem)
-            for (title,edge) in [("贴左侧","left"),("贴右侧","right"),("放到底部","bottom")] {
+            for (title,edge) in [(studioText("贴左侧", "Left Edge"),"left"),(studioText("贴右侧", "Right Edge"),"right"),(studioText("放到底部", "Bottom Edge"),"bottom")] {
                 let item=anchors.addItem(withTitle:title,action:#selector(snapMini(_:)),keyEquivalent:"")
                 item.target=self;item.representedObject=edge
             }
-            anchors.addItem(withTitle:"恢复默认位置",action:#selector(resetPlacement),keyEquivalent:"").target=self
-            let sizes=NSMenu(title:"微缩工作室大小")
+            anchors.addItem(withTitle:studioText("恢复默认位置", "Reset Position"),action:#selector(resetPlacement),keyEquivalent:"").target=self
+            let sizes=NSMenu(title:studioText("微缩工作室大小", "Mini Studio Size"))
             let sizeItem=NSMenuItem(title:sizes.title,action:nil,keyEquivalent:"")
             menu.addItem(sizeItem)
             sizeItem.submenu=sizes
-            for (title,value) in [("小",38),("中",50),("大",62)] {
+            for (title,value) in [(studioText("小", "Small"),38),(studioText("中", "Medium"),50),(studioText("大", "Large"),62)] {
                 let item=sizes.addItem(withTitle:title,action:#selector(resizeMini(_:)),keyEquivalent:"")
                 item.target=self
                 item.tag=value
                 item.state=value == scale ? .on : .off
             }
             menu.addItem(.separator())
-            menu.addItem(withTitle:"找找猫咪",action:#selector(interactMini),keyEquivalent:"").target=self
+            menu.addItem(withTitle:studioText("找找猫咪", "Find the Cat"),action:#selector(interactMini),keyEquivalent:"").target=self
         }
     }
     func setStudioVisible(_ visible:Bool) {
@@ -153,13 +160,52 @@ final class StudioDisplay: NSObject {
         syncControls()
         onChange?(mode)
     }
+    // The selector must be recognizable even when the current language is unfamiliar.
+    private func languageItem() -> NSMenuItem {
+        let menu = NSMenu(title:"Language / 语言")
+        let root = NSMenuItem(title:menu.title,action:nil,keyEquivalent:"")
+        for choice in StudioLanguage.Choice.allCases {
+            let label: String
+            switch choice {
+            case .system: label = studioText("跟随系统", "Match System")
+            case .zh: label = "简体中文"
+            case .en: label = "English"
+            }
+            let item = menu.addItem(withTitle:label, action:#selector(selectLanguage(_:)), keyEquivalent:"")
+            item.target = self
+            item.representedObject = choice.rawValue
+            item.state = choice == StudioLanguage.preference ? .on : .off
+        }
+        root.submenu = menu
+        return root
+    }
+
+    @objc private func selectLanguage(_ item:NSMenuItem) {
+        guard let raw = item.representedObject as? String,
+              let choice = StudioLanguage.Choice(rawValue:raw),
+              choice != StudioLanguage.preference else { return }
+        UserDefaults.standard.set(raw, forKey: StudioLanguage.preferenceKey)
+        for option in NSApp.mainMenu?.items.first(where: { $0.title == "Language / 语言" })?.submenu?.items ?? [] {
+            option.state = (option.representedObject as? String) == raw ? .on : .off
+        }
+        let alert = NSAlert()
+        alert.messageText = studioText("下次打开时切换语言", "Language changes on next launch")
+        alert.informativeText = studioText(
+            "请在方便时退出并重新打开霓虹工作室。当前任务不会因切换语言而中断。",
+            "Quit and reopen Neon Studio when convenient. Your current work will continue until then.")
+        alert.addButton(withTitle:studioText("知道了", "OK"))
+        NSApp.activate(ignoringOtherApps:true)
+        alert.runModal()
+    }
+
     func popUp() {
         guard let popup=menu.copy() as? NSMenu else {return}
         popup.addItem(.separator())
-        popup.addItem(withTitle:"打开工作室",action:#selector(openStudio),keyEquivalent:"").target=self
-        popup.addItem(withTitle:"新手引导",action:#selector(openOnboarding),keyEquivalent:"").target=self
-        popup.addItem(withTitle:"帮助中心",action:#selector(openGuide),keyEquivalent:"").target=self
-        popup.addItem(withTitle:"退出霓虹工作室",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"")
+        popup.addItem(languageItem())
+        popup.addItem(withTitle:studioText("打开工作室", "Open Neon Studio"),action:#selector(openStudio),keyEquivalent:"").target=self
+        popup.addItem(withTitle:studioText("新手引导", "Getting Started"),action:#selector(openOnboarding),keyEquivalent:"").target=self
+        popup.addItem(withTitle:studioText("帮助中心", "Help Center"),action:#selector(openGuide),keyEquivalent:"").target=self
+        popup.addItem(withTitle:studioText("退出霓虹工作室", "Quit Neon Studio"),action:#selector(NSApplication.terminate(_:)),keyEquivalent:"")
         popup.popUp(positioning:nil,at:NSEvent.mouseLocation,in:nil)
     }
     @objc private func openStudio() { onOpen?() }
@@ -187,7 +233,7 @@ final class StudioDisplay: NSObject {
         }
     }
     func syncControls() {
-        let title=mode == .mini ? mode.title+" · "+orientation.title : mode.title
+        let title=mode == .mini ? mode.title+" · "+orientation.menuTitle : mode.title
         web.callAsyncJavaScript("window.setStudioDisplay(title,desktop)",
             arguments:["title":title,
                        "desktop":mode != .window || !companion.isHidden],in:nil,in:.page,completionHandler:nil)

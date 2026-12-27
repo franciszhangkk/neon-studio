@@ -31,6 +31,20 @@ swiftc -target "$(uname -m)-apple-macos14.0" -module-cache-path .build/Modules "
 cp .build/StudioHost "$contents/MacOS/.Studio-$$"
 mv -f "$contents/MacOS/.Studio-$$" "$contents/MacOS/Studio"
 cp Demo/Web/* "$contents/Resources/Web/"
+node scripts/localize.cjs "$contents/Resources/Web"
+if [[ "${1:-}" != "--smoke" ]]; then
+  mkdir -p "$contents/Resources/"{en,zh-Hans}.lproj
+  cat > "$contents/Resources/en.lproj/InfoPlist.strings" <<'EN'
+"CFBundleDisplayName" = "Neon Studio";
+"CFBundleName" = "Neon Studio";
+"NSDesktopFolderUsageDescription" = "Neon Studio reads its bundled map and animation assets.";
+EN
+  cat > "$contents/Resources/zh-Hans.lproj/InfoPlist.strings" <<'ZH'
+"CFBundleDisplayName" = "霓虹工作室";
+"CFBundleName" = "霓虹工作室";
+"NSDesktopFolderUsageDescription" = "工作室读取应用自带的地图和动画素材。";
+ZH
+fi
 # Retire both generated resources when rebuilding a pre-merge application.
 for old in StudioStatus StudioDiscussion StudioDiscussionOpus; do
   if [[ -f "$contents/Resources/$old.cindy" ]]; then
@@ -58,8 +72,8 @@ cat > "$contents/Info.plist" <<'PLIST'
 <key>CFBundleName</key><string>霓虹工作室</string>
 <key>CFBundleDisplayName</key><string>霓虹工作室</string>
 <key>CFBundleExecutable</key><string>Studio</string>
-<key>CFBundleVersion</key><string>24</string>
-<key>CFBundleShortVersionString</key><string>1.8.10</string>
+<key>CFBundleVersion</key><string>25</string>
+<key>CFBundleShortVersionString</key><string>1.8.11</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>LSMultipleInstancesProhibited</key><true/>

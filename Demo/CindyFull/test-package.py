@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import plistlib
 import subprocess
 import tempfile
 from pathlib import Path
@@ -9,7 +10,7 @@ from zipfile import ZipFile
 
 root = Path(__file__).resolve().parents[2]
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--report', type=Path, default=root / '发布包/Cindy完整插件验证版/1.8.10/package-report.json')
+parser.add_argument('--report', type=Path, default=root / '发布包/Cindy完整插件验证版/1.8.11/package-report.json')
 parser.add_argument('--candidate', type=Path, default=root / '.build/StudioPluginCandidate.app')
 args = parser.parse_args()
 report = json.loads(args.report.read_text())
@@ -27,6 +28,7 @@ with tempfile.TemporaryDirectory(prefix='neon plugin relocated ') as temp:
     manifest = json.loads((target / 'ghost.json').read_text())
     assert manifest['id'] == 'studio-discussion'
     assert manifest['version'] == report['candidateVersion']
+    assert isinstance(manifest.get('description'), str) and manifest['description'].strip()
     assert isinstance(manifest.get('releaseNotes'), str) and manifest['releaseNotes'].strip()
     assert manifest['icon'] == 'assets/icon.png'
     icon = (target / manifest['icon']).read_bytes()
@@ -37,6 +39,14 @@ with tempfile.TemporaryDirectory(prefix='neon plugin relocated ') as temp:
     for name in [manifest['entry'], manifest['mainView']['html'], manifest['node']['entry']]:
         assert (target / name).is_file()
     app = target / 'native/NeonStudio.app'
+    info = plistlib.loads((app / 'Contents/Info.plist').read_bytes())
+    assert info['CFBundleShortVersionString'] == manifest['version']
+    assert json.loads((target / 'runtime.json').read_text())['appVersion'] == manifest['version']
+    resources = app / 'Contents/Resources'
+    for locale, prefix in [('zh-Hans', ''), ('en', 'en-')]:
+        assert (resources / (locale + '.lproj') / 'InfoPlist.strings').is_file()
+        for name in ['index.html', 'desktop.html', 'desktopCat.html', 'desktopControls.js', 'desktopRoster.js']:
+            assert (resources / 'Web' / (prefix + name)).is_file(), prefix + name
     assert os.access(app / 'Contents/MacOS/Studio', os.X_OK)
     subprocess.run(['codesign', '--verify', '--deep', '--strict', str(app)], check=True)
     candidate = args.candidate

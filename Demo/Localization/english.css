@@ -1,0 +1,13 @@
+/* Allow longer labels while preserving the pixel scene and Chinese metrics. */
+html:lang(en) :is(button,summary,.floorSign,#connection) {letter-spacing:normal}
+html:lang(en) :is(.appHeader,footer) button {font-size:12px}
+html:lang(en) .appHeader .brand {white-space:nowrap}
+html:lang(en) .appHeader :is(#duplexViews,#lifeProgress) button {padding-inline:7px}
+html:lang(en) #zones button {white-space:normal;line-height:1.2}
+html:lang(en) :is(.guideShell,#panel) :is(p,small,button,h2,h3) {overflow-wrap:anywhere}
+html:lang(en) :is(.guideShell,#panel) button {height:auto;white-space:normal}
+@media(max-width:1000px){html:lang(en) .workspaceIdentity .divider {display:none}}
+html:lang(en) .fishList .fishCard {gap:7px}
+html:lang(en) .fishList .fishCard strong {min-width:0;white-space:normal;line-height:1.12;font-size:13px;overflow-wrap:anywhere}
+html:lang(en) #loungeBar.guide .fishAge .tabs {gap:2px;flex-basis:166px;flex-shrink:0}
+html:lang(en) #loungeBar.guide .fishAge .tabs button {flex:1 0 auto}

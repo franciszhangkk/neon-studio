@@ -65,7 +65,7 @@ private final class PlacementView: NSView {
         border.lineWidth=2; border.stroke()
         NSColor(srgbRed:0.03,green:0.12,blue:0.17,alpha:0.98).setFill()
         NSBezierPath(roundedRect:NSRect(x:3,y:bounds.height-35,width:bounds.width-6,height:32),xRadius:7,yRadius:7).fill()
-        ("⠿ 拖动摆放" as NSString).draw(at:NSPoint(x:12,y:bounds.height-26),withAttributes:[
+        (studioText("⠿ 拖动摆放", "⠿ Drag to move") as NSString).draw(at:NSPoint(x:12,y:bounds.height-26),withAttributes:[
             .font:NSFont.systemFont(ofSize:12,weight:.semibold),.foregroundColor:NSColor.white])
     }
 }
@@ -135,17 +135,17 @@ enum StudioMode: String, CaseIterable {
     case window, city, mini
     var title: String {
         switch self {
-        case .window: return "窗口"
-        case .city: return "像素城市"
-        case .mini: return "微缩工作室"
+        case .window: return studioText("窗口", "Window")
+        case .city: return studioText("像素城市", "Pixel City")
+        case .mini: return studioText("微缩工作室", "Mini Studio")
         }
     }
 }
 
 enum DesktopLayer: String, CaseIterable {
     case desktop, floating
-    var title:String { self == .floating ? "始终置顶" : "置于应用下方" }
-    var shortTitle:String { self == .floating ? "置顶" : "应用下方" }
+    var title:String { self == .floating ? studioText("始终置顶", "Always on Top") : studioText("置于应用下方", "Behind Other Apps") }
+    var shortTitle:String { self == .floating ? studioText("置顶", "On Top") : studioText("应用下方", "Behind Apps") }
     enum Surface { case artwork, prop, pet, control, placement, placementControl }
     func level(_ surface:Surface)->NSWindow.Level {
         let offset:Int
@@ -429,7 +429,7 @@ final class DesktopScene: NSObject, WKNavigationDelegate, NSWindowDelegate {
         guard let root=Bundle.main.resourceURL?.appendingPathComponent("Web") else {return}
         ready=false
         showProps(false)
-        web.loadFileURL(root.appendingPathComponent("desktop.html"),allowingReadAccessTo:root)
+        web.loadFileURL(root.appendingPathComponent(StudioLanguage.resource("desktop.html")),allowingReadAccessTo:root)
     }
     func webView(_ webView: WKWebView,didFinish navigation: WKNavigation!) {
         guard !stopped else {return}
@@ -583,7 +583,7 @@ final class DesktopScene: NSObject, WKNavigationDelegate, NSWindowDelegate {
         panel.level=layer.level(.placement)
         panel.delegate=self
         let view=PlacementView(frame:NSRect(origin:.zero,size:panel.frame.size))
-        for (title,action,x) in [("取消",#selector(cancelPlacement),134.0),("完成",#selector(finishPlacement),70.0)] {
+        for (title,action,x) in [(studioText("取消", "Cancel"),#selector(cancelPlacement),134.0),(studioText("完成", "Done"),#selector(finishPlacement),70.0)] {
             let b=NSButton(title:title,target:self,action:action)
             b.frame=NSRect(x:view.bounds.width-x,y:view.bounds.height-31,width:60,height:24)
             b.bezelStyle = .rounded
@@ -723,9 +723,9 @@ final class DesktopScene: NSObject, WKNavigationDelegate, NSWindowDelegate {
             view.zones=zones
             petSnapshot=payload
         }
-        let label=String((payload["label"] as? String ?? "猫咪").prefix(80))
-        view.toolTip="摸头蹭蹭 · 揉背呼噜 · 点爪击掌 · 点尾甩尾；按住来回揉"
-        view.setAccessibilityLabel(label+"，可摸头、揉背、碰爪和轻点尾巴")
+        let label=String((payload["label"] as? String ?? studioText("猫咪", "Cat")).prefix(80))
+        view.toolTip=studioText("摸头蹭蹭 · 揉背呼噜 · 点爪击掌 · 点尾甩尾；按住来回揉", "Pet the head, rub the back, tap a paw for a high five, or tickle the tail. Hold and drag to keep petting.")
+        view.setAccessibilityLabel(label+studioText("，可摸头、揉背、碰爪和轻点尾巴", ". Pet the head, rub the back, touch a paw, or tap the tail."))
         panel.orderFrontRegardless()
         if created {onStateChange?()}
     }
@@ -752,11 +752,11 @@ final class DesktopScene: NSObject, WKNavigationDelegate, NSWindowDelegate {
     }
 
     private func attentionSummary(_ items:[Attention])->String {
-        let groups:[(String,Set<String>)]=[("待审批",["approval"]),("待回应",["input","confirm"]),
-                                         ("会议确认",["meeting"]),("待查收",["delivery"])]
+        let groups:[(String,Set<String>)]=[(studioText("待审批", "awaiting approval"),["approval"]),(studioText("待回应", "awaiting a reply"),["input","confirm"]),
+                                         (studioText("会议确认", "meeting invites"),["meeting"]),(studioText("待查收", "ready to review"),["delivery"])]
         return groups.compactMap { label,kinds in
             let count=items.filter{kinds.contains($0.id.kind)}.count
-            return count>0 ? "\(count) 项\(label)" : nil
+            return count>0 ? studioText("\(count) 项\(label)", "\(count) \(label)") : nil
         }.joined(separator:" · ")
     }
 
@@ -845,13 +845,13 @@ final class DesktopScene: NSObject, WKNavigationDelegate, NSWindowDelegate {
         if let geometry=miniLayout {
             let total:CGFloat=pages>1 ? 222 : 164
             let start=frame.midX-total/2,bottom=frame.maxY-geometry.controlY-32
-            button("工作室 ↗",start+50,bottom,100)
+            button(studioText("工作室 ↗", "Studio ↗"),start+50,bottom,100)
             var next=start+104
             if pages>1 {
-                button("\(page+1)/\(pages) ›",next+27,bottom,54,"page","","项目翻页 · 第 \(page+1)/\(pages) 页")
+                button("\(page+1)/\(pages) ›",next+27,bottom,54,"page","",studioText("项目翻页 · 第 \(page+1)/\(pages) 页", "Projects · Page \(page+1) of \(pages)"))
                 next+=58
             }
-            button("找猫",next+30,bottom,60,"petMode","","猫咪会到处走走；点它的头、背、爪和尾巴，或按住轻轻揉")
+            button(studioText("找猫", "Cat"),next+30,bottom,60,"petMode","",studioText("猫咪会到处走走；点它的头、背、爪和尾巴，或按住轻轻揉", "Find the cat, then tap its head, back, paw, or tail. Hold and drag to pet it."))
             if let first=hiddenItems.first {
                 // Keep paging and attention navigation separate, so ordinary
                 // offices stay reachable even when alerts span several pages.
@@ -860,15 +860,15 @@ final class DesktopScene: NSObject, WKNavigationDelegate, NSWindowDelegate {
                 // Narrow towers use a shorter label; accessibility keeps the
                 // full count and breakdown without enlarging the hit area.
                 let width=geometry.attentionWidth
-                let title=width>=116 ? "还有 \(hidden) 项待处理 ›" : width>=70 ? "\(hidden) 待处理 ›" : width>=42 ? "✋ \(hidden)" : "\(hidden)"
-                let hint="当前页外还有 "+attentionSummary(hiddenItems)+"；点击查看第 \(first.room/capacity+1) 页"
+                let title=width>=116 ? studioText("还有 \(hidden) 项待处理 ›", "\(hidden) more alerts ›") : width>=70 ? studioText("\(hidden) 待处理 ›", "\(hidden) alerts ›") : width>=42 ? "✋ \(hidden)" : "\(hidden)"
+                let hint=studioText("当前页外还有 ", "Other pages · ")+attentionSummary(hiddenItems)+studioText("；点击查看第 \(first.room/capacity+1) 页", ". Click to view page \(first.room/capacity+1).")
                 button(title,frame.minX+8+width/2,frame.maxY-40,width,"attention","",hint)
             }
         } else {
-            button("进入工作室 ›",room.minX+width*0.5,room.maxY+7,116)
+            button(studioText("进入工作室 ›", "Open Studio ›"),room.minX+width*0.5,room.maxY+7,116)
         }
         if pages>1 && !mini {
-            let prefix=hidden>0 ? "✋ " : "项目 "
+            let prefix=hidden>0 ? "✋ " : studioText("项目 ", "Projects ")
             button(prefix+"\(page+1)/\(pages)  ›",room.minX+width*0.23,room.maxY+5,108,"page")
         }
         var rendered=[WorkRow]()
@@ -919,16 +919,16 @@ final class DesktopScene: NSObject, WKNavigationDelegate, NSWindowDelegate {
                 let panel=props[propsUsed];propsUsed+=1
                 guard let button=panel.contentView as? DesktopPropButton else {return}
                 button.kind=kind;button.roomIndex=index;button.contextEpoch=officeEpoch
-                button.title=kind=="greet" ? "敲窗招呼" : "纸球逗猫"
+                button.title=kind=="greet" ? studioText("敲窗招呼", "Say Hi") : studioText("纸球逗猫", "Toss a Ball")
                 button.toolTip=hint;button.setAccessibilityLabel(hint)
                 panel.identifier=NSUserInterfaceItemIdentifier("mini-"+kind+"-"+String(index))
                 panel.setFrame(NSRect(x:round(frame.minX+rect.minX),y:round(frame.maxY-rect.maxY),width:rect.width,height:rect.height),display:true)
                 button.needsDisplay=true
             }
             for (index,room) in rendered.enumerated() where !(room["team"] as? [WorkRow] ?? []).isEmpty {
-                prop("greet",DesktopMiniLayout.greet(in:geometry.rooms[index]),index,"敲窗招呼 · "+(room["title"] as? String ?? "办公室")+" · 同事会抬头回应你")
+                prop("greet",DesktopMiniLayout.greet(in:geometry.rooms[index]),index,studioText("敲窗招呼 · ", "Say hi · ")+(room["title"] as? String ?? studioText("办公室", "Office"))+studioText(" · 同事会抬头回应你", " · Knock to get a wave back"))
             }
-            prop("ball",geometry.toy,0,"纸球逗猫 · 轻点丢一颗纸球，让猫咪在身边追着玩")
+            prop("ball",geometry.toy,0,studioText("纸球逗猫 · 轻点丢一颗纸球，让猫咪在身边追着玩", "Toss a paper ball for the cat to chase"))
         }
         state["officeEpoch"]=officeEpoch
         state["waiting"] = urgent.contains{$0.kind != "delivery"}

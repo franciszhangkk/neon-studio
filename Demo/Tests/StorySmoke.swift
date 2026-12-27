@@ -318,7 +318,7 @@ import WebKit
         try await run("closing connections returns to one optional start note and starts story without work","""
           const note=document.getElementById('onboardingHint');
           eq(note.textContent.includes('基础庭院与音乐已经可用'),'Start note missing clean baseline info');
-          eq(note.textContent.includes('故事 · 4 幕入门')&&note.textContent.includes('心愿与奇遇'),'Story and wishes/encounters are not explained in the start note');
+          eq(note.textContent.includes('故事 · 6 幕入门')&&note.textContent.includes('心愿与奇遇'),'Story and wishes/encounters are not explained in the start note');
           tap('[data-start-note="story"]',note);eq(StoryCampaign.isOpen(),'Story entry did not open');sized();
           eq(note.hidden,'Start note overlaps story');
           eq(!StudioOnboarding.isOpen,'Welcome repeated over story');

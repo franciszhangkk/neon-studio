@@ -52,11 +52,11 @@ import WebKit
         title.lineBreakMode = .byTruncatingMiddle
         title.font = .systemFont(ofSize:14,weight:.medium)
         title.textColor = .white
-        let back=NSButton(title:"返回对话",image:NSImage(systemSymbolName:"chevron.left",accessibilityDescription:nil)!,
+        let back=NSButton(title:studioText("返回对话", "Back to Chat"),image:NSImage(systemSymbolName:"chevron.left",accessibilityDescription:nil)!,
                           target:self,action:#selector(close))
         back.bezelStyle = .accessoryBarAction
         back.contentTintColor=NSColor(srgbRed:0.40,green:0.96,blue:0.86,alpha:1)
-        back.toolTip="关闭视频并返回对话 (Esc)"
+        back.toolTip=studioText("关闭视频并返回对话 (Esc)", "Close video and return to chat (Esc)")
         let playerView=AVPlayerView()
         playerView.controlsStyle = .inline
         playerView.showsFullScreenToggleButton=true
@@ -118,7 +118,7 @@ import WebKit
     private func failed() {
         let web=page
         close()
-        web?.evaluateJavaScript("window.toast('无法播放，请检查视频文件和编码格式')")
+        web?.evaluateJavaScript(studioText("window.toast('无法播放，请检查视频文件和编码格式')", "window.toast('Cannot play this video. Check the file and codec.')"))
     }
 
     func playerViewWillEnterFullScreen(_ playerView:AVPlayerView) { fullScreen=true }

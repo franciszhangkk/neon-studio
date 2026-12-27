@@ -578,7 +578,8 @@ function upstairs(a){
 }
 function frame(ms){
  requestAnimationFrame(frame);
- if(document.hidden||ms-last < (reduced?100:walk||actors.size||lounge.visit||StudioGallery.open||SocialLife.active?28:65))return;
+ // studio.js and the remaining scene modules load after this script.
+ if(document.readyState==="loading"||document.hidden||ms-last < (reduced?100:walk||actors.size||lounge.visit||StudioGallery.open||SocialLife.active?28:65))return;
  const dt=Math.min((ms-last)/1000,.13);last=ms;
  const t=ms/1000;
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,width,height);

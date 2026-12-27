@@ -126,9 +126,9 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
                 guard let self,!self.collaborationStopping,self.web.window?.isVisible==true,
                       let owner=self.web.window,owner.attachedSheet==nil else {completed.signal();return}
                 let alert=NSAlert()
-                alert.messageText="允许本次 AI 协作？"
-                alert.informativeText="受邀平台：\(provider)\n议题：\(topic)\n\n\(question)\n\n公开发言将发送给该平台，可能使用账号额度。"
-                alert.addButton(withTitle:"允许本次");alert.addButton(withTitle:"取消")
+                alert.messageText=studioText("允许本次 AI 协作？", "Allow this AI collaboration?")
+                alert.informativeText=studioText("受邀平台：\(provider)\n议题：\(topic)\n\n\(question)\n\n公开发言将发送给该平台，可能使用账号额度。", "Invited service · \(provider)\nTopic · \(topic)\n\n\(question)\n\nPublic meeting messages will be shared with this service and may use your account quota.")
+                alert.addButton(withTitle:studioText("允许本次", "Allow Once"));alert.addButton(withTitle:studioText("取消", "Cancel"))
                 alert.beginSheetModal(for:owner) {response in answer.set(response == .alertFirstButtonReturn);completed.signal()}
                 #if STUDIO_E2E
                 StudioAcceptance.event("confirmation",["provider":provider])
@@ -200,17 +200,17 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
         let application = NSMenuItem()
         main.addItem(application)
         let appmenu = NSMenu()
-        appmenu.addItem(withTitle:"隐藏霓虹工作室",action:#selector(NSApplication.hide(_:)),keyEquivalent:"h")
-        appmenu.addItem(withTitle:"收起到菜单栏",action:#selector(hideStudio),keyEquivalent:"w").target = self
-        appmenu.addItem(withTitle:"退出霓虹工作室",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
+        appmenu.addItem(withTitle:studioText("隐藏霓虹工作室", "Hide Neon Studio"),action:#selector(NSApplication.hide(_:)),keyEquivalent:"h")
+        appmenu.addItem(withTitle:studioText("收起到菜单栏", "Hide in Menu Bar"),action:#selector(hideStudio),keyEquivalent:"w").target = self
+        appmenu.addItem(withTitle:studioText("退出霓虹工作室", "Quit Neon Studio"),action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
         application.submenu = appmenu
         let edit = NSMenuItem()
         main.addItem(edit)
-        let editMenu = NSMenu(title:"编辑")
-        editMenu.addItem(withTitle:"剪切",action:#selector(NSText.cut(_:)),keyEquivalent:"x")
-        editMenu.addItem(withTitle:"复制",action:#selector(NSText.copy(_:)),keyEquivalent:"c")
-        editMenu.addItem(withTitle:"粘贴",action:#selector(NSText.paste(_:)),keyEquivalent:"v")
-        editMenu.addItem(withTitle:"全选",action:#selector(NSText.selectAll(_:)),keyEquivalent:"a")
+        let editMenu = NSMenu(title:studioText("编辑", "Edit"))
+        editMenu.addItem(withTitle:studioText("剪切", "Cut"),action:#selector(NSText.cut(_:)),keyEquivalent:"x")
+        editMenu.addItem(withTitle:studioText("复制", "Copy"),action:#selector(NSText.copy(_:)),keyEquivalent:"c")
+        editMenu.addItem(withTitle:studioText("粘贴", "Paste"),action:#selector(NSText.paste(_:)),keyEquivalent:"v")
+        editMenu.addItem(withTitle:studioText("全选", "Select All"),action:#selector(NSText.selectAll(_:)),keyEquivalent:"a")
         edit.submenu = editMenu
         NSApp.mainMenu = main
         status = NSStatusBar.system.statusItem(withLength:NSStatusItem.variableLength)
@@ -218,8 +218,8 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
             b.action = #selector(toggleWindow)
             b.sendAction(on:[.leftMouseUp,.rightMouseUp])
             b.target = self
-            b.toolTip = "霓虹工作室"
-            b.image = NSImage(systemSymbolName:"cpu", accessibilityDescription:"打开霓虹工作室")
+            b.toolTip = studioText("霓虹工作室", "Neon Studio")
+            b.image = NSImage(systemSymbolName:"cpu", accessibilityDescription:studioText("打开霓虹工作室", "Open Neon Studio"))
         }
         let cfg = WKWebViewConfiguration()
         StudioDisplay.install(in:cfg)
@@ -233,7 +233,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
         win = NSWindow(contentRect:NSRect(x:0,y:0,width:width,height:width*941/1672+124),
             styleMask:[.titled,.closable,.miniaturizable,.resizable,.fullSizeContentView],
             backing:.buffered,defer:false)
-        win.title = "霓虹工作室 · mac 智能桌面"
+        win.title = studioText("霓虹工作室 · mac 智能桌面", "Neon Studio · Mac Desktop")
         #if STUDIO_E2E
         win.title = "Neon Acceptance · 独立验收"
         #endif
@@ -264,9 +264,9 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
         display.onGuide={ [weak self] in self?.showGuide() }
         display.onOnboarding={ [weak self] in self?.showOnboarding() }
         display.onReturnToDesktop={ [weak self] in self?.hideStudio() }
-        let help = NSMenu(title:"帮助")
-        help.addItem(withTitle:"使用指南",action:#selector(showOnboarding),keyEquivalent:"").target = self
-        help.addItem(withTitle:"帮助中心",action:#selector(showGuide),keyEquivalent:"?").target = self
+        let help = NSMenu(title:studioText("帮助", "Help"))
+        help.addItem(withTitle:studioText("使用指南", "Getting Started"),action:#selector(showOnboarding),keyEquivalent:"").target = self
+        help.addItem(withTitle:studioText("帮助中心", "Help Center"),action:#selector(showGuide),keyEquivalent:"?").target = self
         let helpItem = NSMenuItem(title:help.title,action:nil,keyEquivalent:"")
         helpItem.submenu = help
         main.addItem(helpItem)
@@ -292,14 +292,14 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
             book = try StudioBook.load(saveURL)
         } catch {
             locked = true
-            warning = "存档读取失败，已暂停结算，旧文件已保留"
+            warning = studioText("存档读取失败，已暂停结算，旧文件已保留", "Could not read your save. Rewards are paused and the original file is intact.")
         }
         #endif
         guard let root = Bundle.main.resourceURL?.appendingPathComponent("Web") else { return }
         #if STUDIO_TEST
         runSmokeTest(web)
         #endif
-        web.loadFileURL(root.appendingPathComponent("index.html"),allowingReadAccessTo:root)
+        web.loadFileURL(root.appendingPathComponent(StudioLanguage.resource("index.html")),allowingReadAccessTo:root)
         #if STUDIO_TEST
         if CommandLine.arguments.contains("--meeting") {
             enabledProjects=[]
@@ -330,7 +330,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
         if CommandLine.arguments.contains("--zones") {
             book.credits=20
             book.themes=["play":0,"film":1,"garden":2,"space":3]
-            book.roomNames=["play":"像素城计划","film":"夜航短片","garden":"灵感资料库","space":"星轨导航"]
+            book.roomNames=["play":studioText("像素城计划", "Pixel City"),"film":studioText("夜航短片", "Night Flight"),"garden":studioText("灵感资料库", "Inspiration Library"),"space":studioText("星轨导航", "Star Trails")]
             book.recent=["play","film","garden","space"]
             isLoading=false
             return
@@ -362,7 +362,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
                 if error.isEmpty {
                     self.collaborationPrepared=true
                     if self.suspended.isEmpty {self.collaboration.start()}
-                } else {self.collaboration.unavailable("旧入口尚未安全撤销："+error)}
+                } else {self.collaboration.unavailable(studioText("旧入口尚未安全撤销：", "Could not safely disable the old connection. ")+error)}
                 self.refreshDiscussion()
             }
         }
@@ -494,7 +494,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
                 #if STUDIO_E2E
                 StudioAcceptance.observed(platformRows,epoch:self.collaboration.gate.epoch)
                 #endif
-                self.issue=online.isEmpty && disabled.isEmpty ? "暂时无法连接本机任务，正在重试" : ""
+                self.issue=online.isEmpty && disabled.isEmpty ? studioText("暂时无法连接本机任务，正在重试", "Reconnecting to local tasks…") : ""
                 self.applyObservedRows(freshObservation:true)
                 self.refreshDiscussion()
             }
@@ -593,7 +593,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
             warning = ""
             return true
         } catch {
-            warning = "暂时无法保存，请检查存档目录权限"
+            warning = studioText("暂时无法保存，请检查存档目录权限", "Could not save. Check the save folder permissions.")
             return false
         }
     }
@@ -601,7 +601,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
         guard isReady, let snapshot=lastUsage else {return}
         let looks=book.json["looks"] as? [String:Int] ?? [:]
         let report=snapshot.json(known:Set(looks.keys),cli:cliQuota,busy:readingQuota || readingUsage)
-        web.callAsyncJavaScript("window.usageFeed(report)",arguments:["report":report],
+        web.callAsyncJavaScript("window.usageFeed(report)",arguments:["report":StudioLanguage.usagePresentation(report)],
                                 in:nil,in:.page,completionHandler:nil)
     }
 
@@ -651,7 +651,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
     }
 
     private func sendCindyList(_ report:[String:Any]) {
-        web.callAsyncJavaScript("window.cindyModelFeed(report)",arguments:["report":report],in:nil,in:.page,completionHandler:nil)
+        web.callAsyncJavaScript("window.cindyModelFeed(report)",arguments:["report":StudioLanguage.presentation(report)],in:nil,in:.page,completionHandler:nil)
     }
 
     private func requestCindyList(_ op:String,value:String="") {
@@ -702,7 +702,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
         geminiList = nil
         publish()
         guard discussionFeed.status["gemini"] as? Bool == true else {
-            sendGeminiList(error:"请先登录 Gemini，再刷新型号。")
+            sendGeminiList(error:studioText("请先登录 Gemini，再刷新型号。", "Sign in to Gemini, then refresh the model list."))
             return
         }
         fetchingModels = true
@@ -712,7 +712,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
                 guard let self else { return }
                 self.fetchingModels = false
                 self.geminiList = list
-                self.sendGeminiList(error:list == nil ? "未能读取型号，请刷新或重新登录 Gemini。" : "")
+                self.sendGeminiList(error:list == nil ? studioText("未能读取型号，请刷新或重新登录 Gemini。", "Could not load models. Refresh or sign in to Gemini again.") : "")
             }
         }
     }
@@ -751,10 +751,10 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
         var collaborationStatus=collaboration.status
         collaborationStatus.merge(["projects":collaborationProjects,"suggested":Array(suggested.prefix(3)),
                                    "busy":configuring,"message":setupMessage]) {_,fresh in fresh}
-        discussionStatus["collaboration"]=collaborationStatus
+        discussionStatus["collaboration"]=StudioLanguage.presentation(collaborationStatus,fields:["runtimeMessage","message"])
         discussionStatus["geminiModel"] = geminiSelection
         discussionStatus["geminiModelError"] = geminiSelection == nil
-        var payload: [String:Any] = ["online":online,"notes":notes,"cindyBridge":cindyBridge,"disabledSources":disabledSources.sorted(),
+        var payload: [String:Any] = ["online":online,"notes":notes.mapValues(StudioLanguage.notice),"cindyBridge":cindyBridge,"disabledSources":disabledSources.sorted(),
             "projectAccess":actionProjects,
             "discussionStatus":discussionStatus,"names":names.filter{relevant.contains($0.key)},
             "prefs":preference,"project":URL(fileURLWithPath:project).lastPathComponent,
@@ -768,8 +768,8 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
         guard let data = try? JSONSerialization.data(withJSONObject:payload,options:[.sortedKeys]),
               data != lastSent else { return }
         lastSent = data
-        status.button?.image = NSImage(systemSymbolName:symbol,accessibilityDescription:"打开霓虹工作室")
-        status.button?.toolTip = approval ? "有请求等你审批" : meetingWaiting ? "有会议邀请等你确认" : waiting ? "有员工在等你" : unread > 0 ? "有 \(unread) 个对话待查收" : "霓虹工作室"
+        status.button?.image = NSImage(systemSymbolName:symbol,accessibilityDescription:studioText("打开霓虹工作室", "Open Neon Studio"))
+        status.button?.toolTip = approval ? studioText("有请求等你审批", "Approval requested") : meetingWaiting ? studioText("有会议邀请等你确认", "Meeting invitation pending") : waiting ? studioText("有员工在等你", "An agent needs your input") : unread > 0 ? studioText("有 \(unread) 个对话待查收", "Chats ready to review · \(unread)") : studioText("霓虹工作室", "Neon Studio")
         NSApp.dockTile.badgeLabel = waiting ? "!" : unread > 0 ? String(unread) : nil
         web.callAsyncJavaScript("window.studioFeed(feed)",arguments:["feed":payload],in:nil,in:.page) { [weak self] result in
             if case .failure = result { self?.lastSent = Data() }
@@ -783,7 +783,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
     private var openingAntigravity=false
     private func finishJump(_ ok:Bool, source:String, message:String="") {
         web.callAsyncJavaScript("window.openResult(ok,source,message)",
-            arguments:["ok":ok,"source":source,"message":message],in:nil,in:.page,completionHandler:nil)
+            arguments:["ok":ok,"source":source,"message":StudioLanguage.notice(message)],in:nil,in:.page,completionHandler:nil)
     }
     private func openAntigravity(_ id:String,studio:String?) {
         guard !openingAntigravity else {return}
@@ -802,20 +802,20 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
                 else {throw AntigravityStop.changed}
                 DispatchQueue.main.async {
                     guard let url=NSWorkspace.shared.urlForApplication(withBundleIdentifier:"com.google.antigravity") else {
-                        finish(false,"未找到 Antigravity，请检查安装。");return
+                        finish(false,studioText("未找到 Antigravity，请检查安装。", "Antigravity not found. Check the installation."));return
                     }
                     NSWorkspace.shared.openApplication(at:url,configuration:.init()) { app,error in
-                        guard app != nil,error==nil else {finish(false,"未能打开 Antigravity。");return}
+                        guard app != nil,error==nil else {finish(false,studioText("未能打开 Antigravity。", "Could not open Antigravity."));return}
                         DispatchQueue.global(qos:.userInitiated).async {
                             do {
                                 guard try AntigravitySource().navigation(id:id)==target else {throw AntigravityStop.changed}
                                 try AntigravityNavigation.open(destination,window:AntigravityDesktop())
                                 finish(true)
-                            } catch {finish(false,(error as? AntigravityStop)?.reason ?? "无法定位原对话，请检查 Antigravity 的项目侧栏。")}
+                            } catch {finish(false,(error as? AntigravityStop)?.reason ?? studioText("无法定位原对话，请检查 Antigravity 的项目侧栏。", "Could not locate the original chat. Check the Antigravity project sidebar."))}
                         }
                     }
                 }
-            } catch {finish(false,(error as? AntigravityStop)?.reason ?? "未能在本机记录中定位原对话，请检查它是否已归档或移到其他项目。")}
+            } catch {finish(false,(error as? AntigravityStop)?.reason ?? studioText("未能在本机记录中定位原对话，请检查它是否已归档或移到其他项目。", "Could not find the original chat locally. Check whether it was archived or moved."))}
         }
     }
     // Harness currently accepts dsh://open, without a session identifier.
@@ -827,7 +827,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
         let installed=Bundle(url:app)?.bundleIdentifier==id ? app : workspace.urlForApplication(withBundleIdentifier:id)
         func finished(_ ok:Bool) {
             if jump { self.finishJump(ok,source:"deepseek") }
-            else if !ok { self.web.evaluateJavaScript("window.toast('请检查 DeepSeek Harness 桌面版安装')") }
+            else if !ok { self.web.evaluateJavaScript(studioText("window.toast('请检查 DeepSeek Harness 桌面版安装')", "window.toast('Check your DeepSeek Harness desktop installation.')")) }
         }
         guard let installed else {finished(false);return}
         workspace.openApplication(at:installed,configuration:.init()) { running,error in
@@ -859,12 +859,12 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
         // Reconcile a stale quote even when no new poll is pending.
         lastSent=Data()
         publish()
-        web.callAsyncJavaScript("window.toast(message)",arguments:["message":message],
+        web.callAsyncJavaScript("window.toast(message)",arguments:["message":StudioLanguage.notice(message)],
                                 in:nil,in:.page,completionHandler:nil)
     }
     private func openCindyPackage() {
         if StudioPluginLifetime.managed {
-            web.evaluateJavaScript("window.toast('完整插件已包含连接功能，请在 Cindy 中检查霓虹工作室插件的启用状态。')")
+            web.evaluateJavaScript(studioText("window.toast('完整插件已包含连接功能，请在 Cindy 中检查霓虹工作室插件的启用状态。')", "window.toast('The full plugin includes the connector. Check that Neon Studio is enabled in Cindy.')"))
             if let app=NSWorkspace.shared.urlForApplication(withBundleIdentifier:"com.xd.cindycn") {
                 NSWorkspace.shared.openApplication(at:app,configuration:.init(),completionHandler:nil)
             }
@@ -895,7 +895,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
                 self.enabledProjects=projects
                 self.collaborationProjects=collaborationProjects
                 self.actionProjects=StudioProjects.manualProjects(legacy:projects)
-                self.setupMessage=error.isEmpty ? (action=="install" ? "高级连接器已安装。首次更新请重载旧连接器，再单独开启项目协作。" : "项目连接器已移除。") : error
+                self.setupMessage=error.isEmpty ? (action=="install" ? studioText("高级连接器已安装。首次更新请重载旧连接器，再单独开启项目协作。", "Advanced connector installed. On first update, reload the previous connector, then enable project collaboration separately.") : studioText("项目连接器已移除。", "Project connector removed.")) : error
                 self.publish()
             }
         }
@@ -905,8 +905,8 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
         picker.canChooseFiles=false
         picker.canChooseDirectories=true
         picker.allowsMultipleSelection=false
-        picker.prompt="安装高级连接器"
-        picker.message="选择一个可信项目，安装 Codex、Antigravity 的项目协作连接器。安装后仍需单独开启 AI 协作；任务监控无需此步骤。"
+        picker.prompt=studioText("安装高级连接器", "Install Advanced Connector")
+        picker.message=studioText("选择一个可信项目，安装 Codex、Antigravity 的项目协作连接器。安装后仍需单独开启 AI 协作；任务监控无需此步骤。", "Choose a trusted project to install Codex and Antigravity connectors. Enable AI collaboration separately after installation. Monitoring alone needs no connector.")
         picker.beginSheetModal(for:win) { [weak self] answer in
             if answer == .OK,let url=picker.url { self?.configureProject("install",url.path) }
         }
@@ -919,7 +919,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
               rows.contains(where:{$0["studio"] as? String==request.studio}) ||
                 book.parcels.contains(where:{$0.studio==request.studio}) ||
                 actionProjects.contains(where:{$0["studio"] as? String==request.studio}) else {
-            web.callAsyncJavaScript("window.toast(message)",arguments:["message":"无法核对项目文件夹，请打开该项目的原对话，等工作室识别后再设置手动许可。"],in:nil,in:.page,completionHandler:nil)
+            web.callAsyncJavaScript("window.toast(message)",arguments:["message":studioText("无法核对项目文件夹，请打开该项目的原对话，等工作室识别后再设置手动许可。", "Could not verify the project folder. Open the original chat, wait for Neon Studio to recognize it, then set manual permissions.")],in:nil,in:.page,completionHandler:nil)
             return
         }
         configuring=true;projectSettingsRevision+=1;publish()
@@ -930,17 +930,17 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
             self.publish()
             let message:String
             switch outcome {
-            case .saved:message=request.allowed ? "已允许此项目手动交接与派工。核对交接单后可单独确认开工。":"已撤销此项目手动许可。已运行的任务不受强制中断。"
+            case .saved:message=request.allowed ? studioText("已允许此项目手动交接与派工。核对交接单后可单独确认开工。", "Manual handoffs and dispatch enabled for this project. Review the handoff before confirming the start."):studioText("已撤销此项目手动许可。已运行的任务不受强制中断。", "Manual permissions revoked for this project. Running tasks will continue.")
             case .cancelled:return
             case .failed(let error):message=error
             }
-            self.web.callAsyncJavaScript("window.toast(message)",arguments:["message":message],in:nil,in:.page,completionHandler:nil)
+            self.web.callAsyncJavaScript("window.toast(message)",arguments:["message":StudioLanguage.notice(message)],in:nil,in:.page,completionHandler:nil)
         }
     }
 
     private func studioPage(_ url:URL?) -> Bool {
         guard let url,url.isFileURL, let root=Bundle.main.resourceURL else {return false}
-        let page=root.appendingPathComponent("Web/index.html")
+        let page=root.appendingPathComponent("Web").appendingPathComponent(StudioLanguage.resource("index.html"))
         return url.standardizedFileURL.path==page.path && page.resolvingSymlinksInPath().path==page.path
     }
 
@@ -969,7 +969,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
         text.maxSize=NSSize(width:CGFloat.greatestFiniteMagnitude,height:CGFloat.greatestFiniteMagnitude)
         text.textContainer?.containerSize=NSSize(width:scroll.contentSize.width,height:CGFloat.greatestFiniteMagnitude)
         text.textContainer?.widthTracksTextView=true
-        text.string="本次要求\n"+(input["task"] ?? "")+"\n\n随附材料\n"+(input["materials"] ?? "")
+        text.string=studioText("本次要求\n", "Instructions\n")+(input["task"] ?? "")+studioText("\n\n随附材料\n", "\n\nReference materials\n")+(input["materials"] ?? "")
         scroll.documentView=text
         return scroll
     }
@@ -981,13 +981,13 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
             var payload=event
             payload["requestId"]=requestId
             payload["source"]=provider.rawValue
-            self.web.callAsyncJavaScript("window.codexDispatch.receive(result)",arguments:["result":payload],
+            self.web.callAsyncJavaScript("window.codexDispatch.receive(result)",arguments:["result":StudioLanguage.presentation(payload)],
                                          in:nil,in:.page,completionHandler:nil)
         }
         #if STUDIO_TEST
-        notify(["state":"refused","error":"演练不启动真实任务。"])
+        notify(["state":"refused","error":studioText("演练不启动真实任务。", "Practice mode cannot start live tasks.")])
         #else
-        let invalid:WorkRow=["state":"refused","error":"请在项目档案室检查手动交接与派工许可，并确认 \(provider.title) 已连接、接手对话空闲。自动邀请授权不能代替手动许可。"]
+        let invalid:WorkRow=["state":"refused","error":studioText("请在项目档案室检查手动交接与派工许可，并确认 \(provider.title) 已连接、接手对话空闲。自动邀请授权不能代替手动许可。", "Check manual handoff and dispatch access in the project archive. Make sure \(provider.title) is connected and the receiving chat is idle. Automatic invitation settings do not grant manual access.")]
         // Freeze the bundled prompt and incoming strings for this confirmation.
         // Later edits in WebKit cannot change the native request shown here.
         let isSummary=data["purpose"] as? String=="handoffSummary"
@@ -1004,7 +1004,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
         let summaryInput=isSummary ? data["summaryInput"] as? [String:String]:nil
         let profile=discussionFeed.status["cindyProfile"] as? String
         if provider == .cindy && (profile==nil || discussionFeed.status["cindyDispatch"] as? Bool != true) {
-            notify(["state":"refused","error":"请在「本机连接」更新并启用 Cindy 的霓虹工作室插件，确认目标派工权限。"])
+            notify(["state":"refused","error":studioText("请在「本机连接」更新并启用 Cindy 的霓虹工作室插件，确认目标派工权限。", "Update and enable the Neon Studio plugin for Cindy in Local Connections, then check dispatch access for the recipient.")])
             return
         }
         func validate()->WorkRow? {
@@ -1019,30 +1019,30 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
               let text=req["text"] as? String else {notify(invalid);return}
         let alert=NSAlert()
         let projectName=names[studio] ?? String(studio.suffix(5))
-        alert.messageText=isSummary ? "让原对话整理交接摘要？" : target.isEmpty ? "在「\(projectName)」新建 \(provider.title) 对话并开工？" :
-            "在「\(projectName)」继续 \(provider.title) 对话 · \(target.suffix(5).uppercased())？"
+        alert.messageText=isSummary ? studioText("让原对话整理交接摘要？", "Ask the original chat to summarize this handoff?") : target.isEmpty ? studioText("在「\(projectName)」新建 \(provider.title) 对话并开工？", "Start a new \(provider.title) chat in “\(projectName)”?") :
+            studioText("在「\(projectName)」继续 \(provider.title) 对话 · \(target.suffix(5).uppercased())？", "Resume \(provider.title) chat \(target.suffix(5).uppercased()) in “\(projectName)”?")
         let summary=String(text.dropFirst("接手任务\n".count).prefix(while:{!$0.isNewline}))
-        alert.informativeText=(isSummary ? "项目：\(projectName)\n来源：\(provider.title) 对话 · \(target.suffix(5).uppercased())\n\n本次要求和随附材料将发送给来源平台 \(provider.title)，结合原对话当前可见的上下文整理目标、进度和注意事项。请核对下方材料快照。摘要生成后先供你核对，不会自动交给接手人。原对话可能已有历史压缩，摘要会注明缺失或不确定的背景。" : String(summary.prefix(80))+(summary.count>80 ? "…" : "")) +
-            "\n\n"+provider.confirmation(new:target.isEmpty)
+        alert.informativeText=(isSummary ? studioText("项目：\(projectName)\n来源：\(provider.title) 对话 · \(target.suffix(5).uppercased())\n\n本次要求和随附材料将发送给来源平台 \(provider.title)，结合原对话当前可见的上下文整理目标、进度和注意事项。请核对下方材料快照。摘要生成后先供你核对，不会自动交给接手人。原对话可能已有历史压缩，摘要会注明缺失或不确定的背景。", "Project · \(projectName)\nSource · \(provider.title) chat \(target.suffix(5).uppercased())\n\nYour instructions and reference materials will be sent to \(provider.title). The original chat will use its available context to summarize goals, progress and constraints. Review the snapshot below. You can check the summary before sharing it. Nothing is sent automatically to the recipient. Earlier context may have been condensed. The summary will flag missing or uncertain details.") : String(summary.prefix(80))+(summary.count>80 ? "…" : "")) +
+            "\n\n"+provider.confirmation(new:target.isEmpty, english:StudioLanguage.english)
         if let summaryInput,summaryInput.values.contains(where:{!$0.isEmpty}) {
             alert.accessoryView=summaryInputPreview(summaryInput)
         } else if isSummary {
-            alert.informativeText=alert.informativeText.replacingOccurrences(of:"请核对下方材料快照。",with:"本次没有新增要求或随附材料。")
+            alert.informativeText=alert.informativeText.replacingOccurrences(of:studioText("请核对下方材料快照。", "Review the snapshot below. "),with:studioText("本次没有新增要求或随附材料。", "No new instructions or reference materials are included. "))
         }
-        alert.addButton(withTitle:isSummary ? "确认整理":"确认开工")
-        alert.addButton(withTitle:"取消").keyEquivalent="\u{1b}"
+        alert.addButton(withTitle:isSummary ? studioText("确认整理", "Create Summary"):studioText("确认开工", "Start Task"))
+        alert.addButton(withTitle:studioText("取消", "Cancel")).keyEquivalent="\u{1b}"
         alert.beginSheetModal(for:owner) { [weak self] choice in
             guard let self else {return}
             guard choice == .alertFirstButtonReturn else {notify(["state":"cancelled"]);return}
             guard self.studioPage(self.web.url),validate() != nil else {notify(invalid);return}
             if provider == .antigravity && !AntigravityDesktop.requestAccess() {
-                notify(["state":"refused","error":"请在系统设置 → 隐私与安全性 → 辅助功能中允许「霓虹工作室」，再点开工。本次未发送。"])
+                notify(["state":"refused","error":studioText("请在系统设置 → 隐私与安全性 → 辅助功能中允许「霓虹工作室」，再点开工。本次未发送。", "Allow Neon Studio in System Settings → Privacy & Security → Accessibility, then start again. Nothing was sent.")])
                 return
             }
             var work=req
             if provider == .cindy {
                 guard let profile,let account=self.cindyModels.dispatchOwner(profile:profile) else {
-                    notify(["state":"refused","error":"Cindy 账号或插件连接已变化，请重新选择接手人。"])
+                    notify(["state":"refused","error":studioText("Cindy 账号或插件连接已变化，请重新选择接手人。", "The Cindy account or plugin connection changed. Select the recipient again.")])
                     return
                 }
                 work["cindyOwner"]=account
@@ -1100,16 +1100,16 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
             guard let self, self.studioPage(self.web.url) else {return}
             var response=result
             response["token"]=token
-            self.web.callAsyncJavaScript("window.studioHandoff.receive(resp)",arguments:["resp":response],
+            self.web.callAsyncJavaScript("window.studioHandoff.receive(resp)",arguments:["resp":StudioLanguage.presentation(response)],
                                          in:nil,in:.page,completionHandler:nil)
         }
         let copy: (String)->Void = { text in
             let board=NSPasteboard.general
             board.clearContents()
-            respond(board.setString(text,forType:.string) ? ["ok":true] : StudioHandoff.error("无法复制，请重试。"))
+            respond(board.setString(text,forType:.string) ? ["ok":true] : StudioHandoff.error(studioText("无法复制，请重试。", "Could not copy. Try again.")))
         }
         let studio=data["studio"] as? String ?? "", ticket=data["ticket"] as? String ?? ""
-        let invalid=StudioHandoff.error("请检查项目、收件人和交接内容后再试。")
+        let invalid=StudioHandoff.error(studioText("请检查项目、收件人和交接内容后再试。", "Check the project, recipient and handoff before trying again."))
         let desk=StudioHandoff(rows:rows,parcels:book.parcels)
         let request: WorkRow
         switch op {
@@ -1127,7 +1127,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
                 return respond(["ok":true,"items":page.items{ _ in nil }])
             }
             guard ProfileCatalog.queue.operationCount<4 else {
-                return respond(StudioHandoff.error("档案室正在查找其他资料，稍后再试。"))
+                return respond(StudioHandoff.error(studioText("档案室正在查找其他资料，稍后再试。", "The archive is processing another request. Try again shortly.")))
             }
             let projectFolder=project
             let expires=ProcessInfo.processInfo.systemUptime+12
@@ -1151,7 +1151,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
             var next=book
             guard let key=data["key"] as? String, let label=data["label"] as? String,
                   next.labelDelivery(key,studio:studio,label:label),commit(next) else {
-                return respond(StudioHandoff.error("档案名未保存，请检查长度和存档权限。"))
+                return respond(StudioHandoff.error(studioText("档案名未保存，请检查长度和存档权限。", "Could not save the archive name. Check its length and the folder permissions.")))
             }
             publish()
             return respond(["ok":true])
@@ -1175,7 +1175,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
                 DispatchQueue.main.async {
                     guard authorized() != nil else {return respond(invalid)}
                     if let text {respond(["ok":true,"text":text,"at":ticket.at])}
-                    else {respond(StudioHandoff.error("无法完整读取这次交接摘要，请打开来源对话核对。不会用最新回复或短摘录替代。"))}
+                    else {respond(StudioHandoff.error(studioText("无法完整读取这次交接摘要，请打开来源对话核对。不会用最新回复或短摘录替代。", "Could not read the complete handoff summary. Check the original chat. No reply or excerpt will be substituted.")))}
                 }
             }
             return
@@ -1188,7 +1188,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
                 let text=StudioHandoff.excerpt(body,folder:folder,studio:studio)
                 DispatchQueue.main.async {
                     if let text {respond(["ok":true,"text":text])}
-                    else {respond(StudioHandoff.error("这份交付没有可提取的最终回复。"))}
+                    else {respond(StudioHandoff.error(studioText("这份交付没有可提取的最终回复。", "This delivery has no final reply to extract.")))}
                 }
             }
             return
@@ -1212,7 +1212,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
         }
         handoffQueue.async { [weak self] in
             if op=="put", !StudioHandoff.enabled(studio,in:StudioProjects.manualProjects(legacy:Cooperation.installed())) {
-                DispatchQueue.main.async { respond(StudioHandoff.error("项目协作未开启，可以先复制交接稿。")) }
+                DispatchQueue.main.async { respond(StudioHandoff.error(studioText("项目协作未开启，可以先复制交接稿。", "Project collaboration is off. You can still copy the handoff draft."))) }
                 return
             }
             let result=StudioHandoff.exchange(request,script:Cooperation.tool("handoffs"))
@@ -1221,7 +1221,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
                 DispatchQueue.main.async {
                     guard let self,self.studioPage(self.web.url) else {return}
                     if let command {copy(command)}
-                    else {respond(StudioHandoff.error("无法复制，请检查项目是否已启用、交接单是否仍待领取。"))}
+                    else {respond(StudioHandoff.error(studioText("无法复制，请检查项目是否已启用、交接单是否仍待领取。", "Could not copy. Check that the project is enabled and the handoff is still pending.")))}
                 }
             } else {
                 DispatchQueue.main.async {respond(result)}
@@ -1246,11 +1246,11 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
             let request=(try? JSONSerialization.jsonObject(with:Data(value.utf8))) as? [String:Any] ?? [:]
             var status=result.rawValue,detail=""
             if result == .updated && !commit(next) {
-                status="saveFailed";detail="故事进度未保存，请重试。已拥有内容不会被回收。"
-            } else if result == .stale {detail="故事进度已更新，请从当前场景继续。"}
-            else if result == .invalid {detail="这一步的信息不完整，请重新选择。"}
+                status="saveFailed";detail=studioText("故事进度未保存，请重试。已拥有内容不会被回收。", "Could not save story progress. Try again. You will keep your existing items.")
+            } else if result == .stale {detail=studioText("故事进度已更新，请从当前场景继续。", "Story progress changed. Continue from the current scene.")}
+            else if result == .invalid {detail=studioText("这一步的信息不完整，请重新选择。", "Missing information. Make your selection again.")}
             else if result == .unavailable {
-                detail=(request["op"] as? String)=="begin" ? "尚未满足这一幕的解锁条件，先攒积分或在商店解锁对应设施吧。" : "请先完成当前场景中的摆放或合影，再收好这一幕。"
+                detail=(request["op"] as? String)=="begin" ? studioText("尚未满足这一幕的解锁条件，先攒积分或在商店解锁对应设施吧。", "This act is locked. Earn more points or unlock the required facility in the shop.") : studioText("请先完成当前场景中的摆放或合影，再收好这一幕。", "Finish placing items or taking the photo before ending this act.")
             }
             storyRevision+=1
             storyReceipt=["revision":storyRevision,"op":request["op"] as? String ?? "",
@@ -1301,23 +1301,23 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
         case "buildRoom":
             switch next.buildRoom(value) {
             case .built:
-                guard commit(next) else { return rejectPurchase("扩建未保存，未扣积分") }
+                guard commit(next) else { return rejectPurchase(studioText("扩建未保存，未扣积分", "Expansion not saved. No points spent.")) }
             case .alreadyOwned: lastSent=Data()
-            case .invalid: return rejectPurchase("找不到这间房，未扣积分")
-            case .storyLocked: return rejectPurchase("这间房需要完成故事任务解锁，不能直接购买")
-            case .insufficientCredits(let price): return rejectPurchase("积分不足，扩建需要 \(price) 积分")
+            case .invalid: return rejectPurchase(studioText("找不到这间房，未扣积分", "Room not found. No points spent."))
+            case .storyLocked: return rejectPurchase(studioText("这间房需要完成故事任务解锁，不能直接购买", "Complete the story objective to unlock this room."))
+            case .insufficientCredits(let price): return rejectPurchase(studioText("积分不足，扩建需要 \(price) 积分", "Not enough points. Expanding costs \(price) points."))
             }
         case "lifeChange":
             guard message.webView===web,studioPage(message.frameInfo.request.url),studioPage(web.url) else {return}
             switch next.lifeChange(value) {
             case .updated:
-                guard commit(next) else {return rejectPurchase("未能保存这次更改，未扣积分")}
+                guard commit(next) else {return rejectPurchase(studioText("未能保存这次更改，未扣积分", "Change not saved. No points spent."))}
             case .unchanged: lastSent=Data()
-            case .catRequired: return rejectPurchase("请先购买猫窝，再迎接新的猫咪")
-            case .locked: return rejectPurchase("还没解锁，先去商店看看吧")
-            case .full: return rejectPurchase("这里已经有三只猫咪，请先收回一只")
-            case .invalid: return rejectPurchase("选项或价格已变化，请重新选择。未扣积分")
-            case .insufficientCredits(let price): return rejectPurchase("积分不足，解锁需要 \(price) 积分")
+            case .catRequired: return rejectPurchase(studioText("请先购买猫窝，再迎接新的猫咪", "Buy a cat bed before adopting another cat."))
+            case .locked: return rejectPurchase(studioText("还没解锁，先去商店看看吧", "Still locked. Visit the shop to unlock it."))
+            case .full: return rejectPurchase(studioText("这里已经有三只猫咪，请先收回一只", "Three cats are here already. Bring one home first."))
+            case .invalid: return rejectPurchase(studioText("选项或价格已变化，请重新选择。未扣积分", "Options or prices changed. Choose again. No points spent."))
+            case .insufficientCredits(let price): return rejectPurchase(studioText("积分不足，解锁需要 \(price) 积分", "Not enough points. Unlocking this costs \(price) points."))
             }
         case "arrangeDeck", "arrangeRoom", "placeFreely", "furnish", "upgradeFloor":
             let result:StudioBook.FloorUpgrade
@@ -1330,41 +1330,41 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
             }
             switch result {
             case .upgraded:
-                guard commit(next) else { return rejectPurchase("装修未保存，未扣积分") }
-            case .locked: return rejectPurchase("请先解锁这一层，再购买装修")
-            case .storyLocked: return rejectPurchase("这件物品需要完成故事任务解锁，不能直接购买")
-            case .stale: return rejectPurchase("摆放位置或库存已更新，请重新选择。本次未扣积分")
-            case .invalid: return rejectPurchase("装修报价有误，未扣积分")
-            case .insufficientCredits(let price): return rejectPurchase("积分不足，装修需要 \(price) 积分")
+                guard commit(next) else { return rejectPurchase(studioText("装修未保存，未扣积分", "Decor not saved. No points spent.")) }
+            case .locked: return rejectPurchase(studioText("请先解锁这一层，再购买装修", "Unlock this floor before buying decorations."))
+            case .storyLocked: return rejectPurchase(studioText("这件物品需要完成故事任务解锁，不能直接购买", "Complete the story objective to unlock this item."))
+            case .stale: return rejectPurchase(studioText("摆放位置或库存已更新，请重新选择。本次未扣积分", "Placement or inventory changed. Choose again. No points spent."))
+            case .invalid: return rejectPurchase(studioText("装修报价有误，未扣积分", "Invalid decor price. No points spent."))
+            case .insufficientCredits(let price): return rejectPurchase(studioText("积分不足，装修需要 \(price) 积分", "Not enough points. This decoration costs \(price) points."))
             }
         case "autoBreak":
             switch next.setAutoBreak(value) {
             case .updated:
-                guard commit(next) else { return rejectPurchase("自动休息设置未保存，请稍后再试") }
+                guard commit(next) else { return rejectPurchase(studioText("自动休息设置未保存，请稍后再试", "Could not save automatic breaks. Try again shortly.")) }
             case .unchanged: lastSent=Data()
-            case .invalid: return rejectPurchase("请重新选择自动休息设置")
+            case .invalid: return rejectPurchase(studioText("请重新选择自动休息设置", "Choose your automatic break settings again."))
             }
         case "claimDailyTask":
             switch next.claimDailyTask(value) {
             case .claimed:
-                guard commit(next) else { return rejectPurchase("今日手账未保存，请稍后再试") }
+                guard commit(next) else { return rejectPurchase(studioText("今日手账未保存，请稍后再试", "Could not save today’s journal. Try again shortly.")) }
             case .alreadyClaimed: lastSent=Data()
-            case .requirementNotMet: return rejectPurchase("今天先完成一次真实交付，再来领取这项奖励吧")
-            case .invalid: return rejectPurchase("手账条目无效")
+            case .requirementNotMet: return rejectPurchase(studioText("今天先完成一次真实交付，再来领取这项奖励吧", "Finish a real delivery today to claim this reward."))
+            case .invalid: return rejectPurchase(studioText("手账条目无效", "Invalid journal entry."))
             }
         case "claimTrophy":
             switch next.claimTrophy(value) {
             case .claimed:
-                guard commit(next) else { return rejectPurchase("奖杯奖励未保存，请稍后再试") }
+                guard commit(next) else { return rejectPurchase(studioText("奖杯奖励未保存，请稍后再试", "Could not save the trophy reward. Try again shortly.")) }
             case .alreadyClaimed: lastSent=Data()
-            case .locked: return rejectPurchase("还没有达到这枚奖杯的解锁条件")
-            case .invalid: return rejectPurchase("奖杯条目无效")
+            case .locked: return rejectPurchase(studioText("还没有达到这枚奖杯的解锁条件", "You have not met the requirements for this trophy yet."))
+            case .invalid: return rejectPurchase(studioText("奖杯条目无效", "Invalid trophy."))
             }
         case "deletePhoto":
             switch next.deletePhoto(value) {
             case .removed:
-                guard commit(next) else { return rejectPurchase("合影未能删除，请稍后再试") }
-            case .protected: return rejectPurchase("当前故事正需要这张足汤合影，完成这一幕后再整理吧")
+                guard commit(next) else { return rejectPurchase(studioText("合影未能删除，请稍后再试", "Could not delete the photo. Try again shortly.")) }
+            case .protected: return rejectPurchase(studioText("当前故事正需要这张足汤合影，完成这一幕后再整理吧", "Keep the footbath photo until you finish this act."))
             case .notFound: lastSent=Data()
             }
         case "bond", "collectPhoto":
@@ -1378,50 +1378,50 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
             if action=="collectPhoto" {
                 switch next.collectPhoto(value,busy:busy) {
                 case .saved:
-                    guard commit(next) else { return rejectPurchase("合影未保存，请检查存档目录权限") }
+                    guard commit(next) else { return rejectPurchase(studioText("合影未保存，请检查存档目录权限", "Could not save the photo. Check the save folder permissions.")) }
                 case .duplicate: lastSent=Data()
-                case .unavailable: return rejectPurchase("搭档状态已变，这次合影没有入柜")
-                case .invalid: return rejectPurchase("合影信息不完整，未能入柜")
+                case .unavailable: return rejectPurchase(studioText("搭档状态已变，这次合影没有入柜", "Your partner’s status changed. The photo was not added."))
+                case .invalid: return rejectPurchase(studioText("合影信息不完整，未能入柜", "Missing photo details. The photo was not added."))
                 }
                 break
             }
             switch next.bond(value,busy:busy) {
             case .updated:
-                guard commit(next) else { return rejectPurchase("没能保存这次活动，请稍后再试") }
+                guard commit(next) else { return rejectPurchase(studioText("没能保存这次活动，请稍后再试", "Could not save the activity. Try again shortly.")) }
             case .replay: lastSent=Data()
-            case .roomRequired: return rejectPurchase("请先扩建这间房")
-            case .unavailable: return rejectPurchase("请重新选择两位空闲同事")
-            case .invalid: return rejectPurchase("活动信息有误，请重新选择")
+            case .roomRequired: return rejectPurchase(studioText("请先扩建这间房", "Expand this room first."))
+            case .unavailable: return rejectPurchase(studioText("请重新选择两位空闲同事", "Choose two available teammates."))
+            case .invalid: return rejectPurchase(studioText("活动信息有误，请重新选择", "Invalid activity. Choose again."))
             }
         case "catName":
             switch next.renameCat(value) {
             case .updated:
-                guard commit(next) else { return rejectPurchase("猫咪名字未保存，请稍后再试") }
+                guard commit(next) else { return rejectPurchase(studioText("猫咪名字未保存，请稍后再试", "Could not save the cat’s name. Try again shortly.")) }
                 lastSent=Data()
-            case .catRequired: return rejectPurchase("请先购入猫窝，再给猫咪起名")
-            case .invalid: return rejectPurchase("请填写 1 至 8 个可见字符，避开控制字符和特殊符号")
+            case .catRequired: return rejectPurchase(studioText("请先购入猫窝，再给猫咪起名", "Buy a cat bed before naming your cat."))
+            case .invalid: return rejectPurchase(studioText("请填写 1 至 8 个可见字符，避开控制字符和特殊符号", "Enter 1–8 visible characters without control characters or special symbols."))
             }
         case "leisure":
             switch next.updateLeisure(value) {
             case .updated:
-                guard commit(next) else { return rejectPurchase("布置未保存，未扣积分") }
-            case .alreadyOwned: return rejectPurchase("已购入，无需重复购买")
-            case .gardenRequired: return rejectPurchase("请先购入锦鲤池，再切换庭院风格")
-            case .storyLocked: return rejectPurchase("这项设施需要完成故事任务解锁，不能直接购买")
-            case .invalid: return rejectPurchase("布置信息有误，未扣积分")
-            case .insufficientCredits(let price): return rejectPurchase("积分不足，购买需要 \(price) 积分")
+                guard commit(next) else { return rejectPurchase(studioText("布置未保存，未扣积分", "Layout not saved. No points spent.")) }
+            case .alreadyOwned: return rejectPurchase(studioText("已购入，无需重复购买", "You already own this item."))
+            case .gardenRequired: return rejectPurchase(studioText("请先购入锦鲤池，再切换庭院风格", "Buy the koi pond before changing the garden style."))
+            case .storyLocked: return rejectPurchase(studioText("这项设施需要完成故事任务解锁，不能直接购买", "Complete the story objective to unlock this facility."))
+            case .invalid: return rejectPurchase(studioText("布置信息有误，未扣积分", "Invalid layout. No points spent."))
+            case .insufficientCredits(let price): return rejectPurchase(studioText("积分不足，购买需要 \(price) 积分", "Not enough points. This costs \(price) points."))
             }
         case "selectDesks":
-            guard next.selectDesks(value) else { return rejectPurchase("工区数量已变动，请重新选择") }
-            guard commit(next) else { return rejectPurchase("工区设置未保存，请重试") }
+            guard next.selectDesks(value) else { return rejectPurchase(studioText("工区数量已变动，请重新选择", "The number of work areas changed. Choose again.")) }
+            guard commit(next) else { return rejectPurchase(studioText("工区设置未保存，请重试", "Could not save the work area settings. Try again.")) }
         case "expandDesks":
             let rejection:String?
             switch next.expandDesks(value) {
-            case .expanded: rejection=commit(next) ? nil : "扩建未保存，未扣积分"
-            case .unknownStudio: rejection="找不到这间工作室，未扣积分"
-            case .invalid: rejection="工位信息有误，未扣积分"
-            case .stale: rejection="工位数已更新，本次未扣积分"
-            case .insufficientCredits: rejection="积分不足，扩建需要 \(StudioBook.deskPrice) 积分"
+            case .expanded: rejection=commit(next) ? nil : studioText("扩建未保存，未扣积分", "Expansion not saved. No points spent.")
+            case .unknownStudio: rejection=studioText("找不到这间工作室，未扣积分", "Studio not found. No points spent.")
+            case .invalid: rejection=studioText("工位信息有误，未扣积分", "Invalid desk details. No points spent.")
+            case .stale: rejection=studioText("工位数已更新，本次未扣积分", "The desk count changed. No points spent.")
+            case .insufficientCredits: rejection=studioText("积分不足，扩建需要 \(StudioBook.deskPrice) 积分", "Not enough points. Expanding costs \(StudioBook.deskPrice) points.")
             }
             if let rejection { return rejectPurchase(rejection) }
         case "theme":
@@ -1434,7 +1434,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
                   let comma=value.firstIndex(of:","), value.hasPrefix("data:image/png;base64,"),
                   let pngData=Data(base64Encoded:String(value[value.index(after:comma)...])),
                   pngData.count<=4_000_000, let img=NSImage(data:pngData) else {
-                web.callAsyncJavaScript("window.receiptResult?.(false,'小票图片生成失败')",in:nil,in:.page,completionHandler:nil)
+                web.callAsyncJavaScript(studioText("window.receiptResult?.(false,'小票图片生成失败')", "window.receiptResult?.(false,'Could not create the receipt image.')"),in:nil,in:.page,completionHandler:nil)
                 return
             }
             if action=="copyReceiptPng" {
@@ -1442,20 +1442,20 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
                 pb.clearContents()
                 let ok=pb.writeObjects([img])
                 web.callAsyncJavaScript("window.receiptResult?.(ok,msg)",
-                    arguments:["ok":ok,"msg":ok ? "已复制收工小票到剪贴板" : "复制失败，请尝试保存为图片"],
+                    arguments:["ok":ok,"msg":ok ? studioText("已复制收工小票到剪贴板", "Receipt copied to clipboard.") : studioText("复制失败，请尝试保存为图片", "Could not copy. Try saving the image.")],
                     in:nil,in:.page,completionHandler:nil)
                 return
             }
             let panel=NSSavePanel()
             panel.allowedContentTypes=[.png]
-            panel.nameFieldStringValue=(data["name"] as? String ?? "霓虹工作室-收工小票.png")
+            panel.nameFieldStringValue=(data["name"] as? String ?? studioText("霓虹工作室-收工小票.png", "Neon-Studio-Receipt.png"))
             let done:(NSApplication.ModalResponse)->Void = { response in
                 guard response == .OK, let dest=panel.url else { return }
                 do {
                     try pngData.write(to:dest,options:.atomic)
-                    self.web.callAsyncJavaScript("window.receiptResult?.(true,'收工小票已保存为图片')",in:nil,in:.page,completionHandler:nil)
+                    self.web.callAsyncJavaScript(studioText("window.receiptResult?.(true,'收工小票已保存为图片')", "window.receiptResult?.(true,'Receipt saved as an image.')"),in:nil,in:.page,completionHandler:nil)
                 } catch {
-                    self.web.callAsyncJavaScript("window.receiptResult?.(false,'保存失败，请检查目标文件夹权限')",in:nil,in:.page,completionHandler:nil)
+                    self.web.callAsyncJavaScript(studioText("window.receiptResult?.(false,'保存失败，请检查目标文件夹权限')", "window.receiptResult?.(false,'Could not save. Check the destination folder permissions.')"),in:nil,in:.page,completionHandler:nil)
                 }
             }
             if let win=web.window { panel.beginSheetModal(for:win,completionHandler:done) }
@@ -1520,7 +1520,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
             guard let at = data["at"] as? Double, let kind = data["kind"] as? String,
                   let target = StudioFloor.requestTarget(rows, key:value, at:at, kind:kind)
             else {
-                web.evaluateJavaScript("window.toast('请求已更新，请查看最新提醒')")
+                web.evaluateJavaScript(studioText("window.toast('请求已更新，请查看最新提醒')", "window.toast('This request changed. Check the latest notification.')"))
                 poll()
                 return
             }
@@ -1529,17 +1529,17 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
                 let board = NSPasteboard.general
                 board.clearContents()
                 guard board.setString(draft, forType:.string) else {
-                    web.evaluateJavaScript("window.toast('复制失败，请选中草稿手动复制')")
+                    web.evaluateJavaScript(studioText("window.toast('复制失败，请选中草稿手动复制')", "window.toast('Could not copy. Select the draft and copy it manually.')"))
                     return
                 }
             }
             jump(target)
             return
         case "answerInvitation":
-            web.evaluateJavaScript("window.toast('旧会议确认已失效；新版会议会单独请求确认。')")
+            web.evaluateJavaScript(studioText("window.toast('旧会议确认已失效；新版会议会单独请求确认。')", "window.toast('This meeting request expired. New meetings need separate confirmation.')"))
             return
         case "discussionPause","setInvitation","setStrategy":
-            web.evaluateJavaScript("window.toast('请在对应项目的 AI 协作设置中修改。')")
+            web.evaluateJavaScript(studioText("window.toast('请在对应项目的 AI 协作设置中修改。')", "window.toast('Use the AI collaboration settings for this project.')"))
             return
         case "geminiModels":
             loadGeminiList()
@@ -1547,13 +1547,13 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
         case "geminiModel":
             guard let model = data["value"] as? String, !fetchingModels,
                   model.isEmpty || discussionFeed.status["gemini"] as? Bool == true
-            else { sendGeminiList(error:"请刷新型号后重试。"); return }
+            else { sendGeminiList(error:studioText("请刷新型号后重试。", "Refresh the model list and try again.")); return }
             do {
                 try modelStore.save(model, from:geminiList)
                 geminiSelection = model
                 publish()
                 sendGeminiList(saved:true)
-            } catch { sendGeminiList(error:"未能保存，请检查设置文件或刷新型号。") }
+            } catch { sendGeminiList(error:studioText("未能保存，请检查设置文件或刷新型号。", "Could not save. Check the settings file or refresh the model list.")) }
             return
         case "deepseekOpen":
             openHarness()
@@ -1561,7 +1561,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
         case "geminiLogin":
             guard let url=Bundle.main.url(forResource:"Gemini登录",withExtension:"command"),
                   NSWorkspace.shared.open(url) else {
-                web.evaluateJavaScript("window.toast('请在 Demo/Discussion 里双击 Gemini登录.command')")
+                web.evaluateJavaScript(studioText("window.toast('请在 Demo/Discussion 里双击 Gemini登录.command')", "window.toast('Double-click Gemini登录.command in Demo/Discussion.')"))
                 return
             }
             cliChecked=nil
@@ -1620,7 +1620,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
                     self.projectSettingsRevision+=1;self.configuring=false
                     self.collaborationProjects=projects
                     self.collaboration.observe(self.latestPlatformRows,projects:projects,sampledAt:self.latestPlatformRowsAt)
-                    self.setupMessage=error.isEmpty ? "项目协作设置已保存。当前进行中的轮次不会获得新授权；准备好后的新轮次生效。":error
+                    self.setupMessage=error.isEmpty ? studioText("项目协作设置已保存。当前进行中的轮次不会获得新授权；准备好后的新轮次生效。", "Project collaboration settings saved. New permissions apply to future turns only."):error
                     self.publish()
                 }
             }
@@ -1648,13 +1648,13 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
             let pasteboard = NSPasteboard.general
             pasteboard.clearContents()
             let copied = pasteboard.setString(value, forType:.string)
-            web.evaluateJavaScript(copied ? "window.toast('已复制到剪贴板')" : "window.toast('请选中文字后复制')")
+            web.evaluateJavaScript(copied ? studioText("window.toast('已复制到剪贴板')", "window.toast('Copied to clipboard.')") : studioText("window.toast('请选中文字后复制')", "window.toast('Select text to copy.')"))
             return
         case "previewFile","revealFile":
             guard let token=data["token"] as? Int, token==pictureTurn,
                   let item=previewFiles.first(where:{$0.id==value}) else {return}
             if !DeliveryPreview.show(item,in:win,reveal:action=="revealFile") {
-                web.evaluateJavaScript("window.toast('文件已移动或更新，请重新读取交付')")
+                web.evaluateJavaScript(studioText("window.toast('文件已移动或更新，请重新读取交付')", "window.toast('The file moved or changed. Reopen the delivery.')"))
             }
             return
         case "videoPoster","playVideo":
@@ -1739,7 +1739,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
                 if var content=body {
                     if let deliveryStudio, folder.hasPrefix("/"), StudioFloor.folderID(folder)==deliveryStudio {
                         files=DeliveryPreview.candidates(body:content,project:folder)
-                        if !files.isEmpty {content["previews"]=files.map(\.payload)}
+                        if !files.isEmpty {content["previews"]=files.map { StudioLanguage.presentation($0.payload,fields:["kind"]) }}
                     }
                     pictures.attach(to:&content,project:folder)
                     body=content

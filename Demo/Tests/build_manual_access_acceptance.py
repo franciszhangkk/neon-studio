@@ -32,7 +32,7 @@ shutil.copytree(REPO/'Demo/Discussion',resources/'Discussion',ignore=shutil.igno
 for name in ['handoff.js','handoff.css','codexDispatch.js','workFiles.js']:
     shutil.copy2(REPO/'Demo/Web'/name,resources/'Web'/name)
 shutil.copy2(REPO/'Demo/Tests/manual-access-acceptance.html',resources)
-sources=[REPO/'Demo/Native'/name for name in ['StudioFloor.swift','StudioBook.swift','StudioPython.swift','Cooperation.swift','StudioManualAccess.swift']]
+sources=[REPO/'Demo/Native'/name for name in ['StudioLanguage.swift','StudioFloor.swift','StudioBook.swift','StudioPython.swift','Cooperation.swift','StudioManualAccess.swift']]
 sources.append(REPO/'Demo/Tests/ManualAccessAcceptance.swift')
 subprocess.run(['swiftc','-D','STUDIO_BUNDLED_PYTHON','-module-cache-path',str(REPO/'.build/Modules'),*map(str,sources),'-o',str(app/'Contents/MacOS/ManualAccessAcceptance')],check=True)
 identifier='local.neon.manual-access-acceptance.'+uuid.uuid4().hex

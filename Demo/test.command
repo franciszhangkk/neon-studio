@@ -2,6 +2,8 @@
 set -eu
 cd "$(dirname "$0")/.."
 /usr/bin/python3 -B Demo/CindyBridge/pack.py
+node Demo/Tests/LocalizationTests.cjs
+zsh Demo/Tests/test-studio-language.command
 node Demo/Tests/BackdropTests.js
 mkdir -p .build/Modules
 swiftc -module-cache-path .build/Modules Demo/Native/StudioPython.swift Demo/Tests/StudioPythonTests.swift -o .build/studio-python-test

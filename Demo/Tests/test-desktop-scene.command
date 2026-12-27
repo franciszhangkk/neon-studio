@@ -4,7 +4,7 @@ cd "$(dirname "$0")/../.."
 app="$PWD/.build/mini-tests/MiniDesktopTests.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/Web" .build/Modules
 swiftc -D DESKTOP_TEST -parse-as-library -module-cache-path .build/Modules \
-  Demo/Native/DesktopLayout.swift Demo/Native/DesktopScene.swift Demo/Native/DesktopCatState.swift Demo/Native/DesktopCat.swift Demo/Native/StudioDisplay.swift Demo/Tests/DesktopSceneTests.swift \
+  Demo/Native/StudioLanguage.swift Demo/Native/DesktopLayout.swift Demo/Native/DesktopScene.swift Demo/Native/DesktopCatState.swift Demo/Native/DesktopCat.swift Demo/Native/StudioDisplay.swift Demo/Tests/DesktopSceneTests.swift \
   -o "$app/Contents/MacOS/MiniDesktopTests"
 cp Demo/Web/* "$app/Contents/Resources/Web/"
 cat > "$app/Contents/Info.plist" <<'PLIST'

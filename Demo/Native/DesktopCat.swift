@@ -72,7 +72,7 @@ private final class CompanionBubble:NSButton {
 }
 
 final class DesktopCat:NSObject,WKNavigationDelegate {
-    static let names:[(String,String)]=[("orange","年糕"),("tux","黑豆"),("cream","奶糖"),("smoke","墨鱼"),("calico","花卷"),("snowball","雪球"),("tabby","松饼"),("lihua","皮蛋"),("maine","雪糕"),("cindy","cindy")]
+    static let names:[(String,String)]=[("orange",studioText("年糕", "Mochi")),("tux",studioText("黑豆", "Bean")),("cream",studioText("奶糖", "Toffee")),("smoke",studioText("墨鱼", "Inky")),("calico",studioText("花卷", "Bun")),("snowball",studioText("雪球", "Snowball")),("tabby",studioText("松饼", "Muffin")),("lihua",studioText("皮蛋", "Pepper")),("maine",studioText("雪糕", "Sundae")),("cindy",studioText("cindy", "Cindy"))]
     private let defaults:UserDefaults
     private let art:CompanionPanel,input:CompanionPanel,bubble:CompanionPanel
     private let web:WKWebView,touchView=CompanionTouch(),bubbleButton=CompanionBubble()
@@ -118,7 +118,7 @@ final class DesktopCat:NSObject,WKNavigationDelegate {
         web.setValue(false,forKey:"drawsBackground")
         art.contentView=web;art.ignoresMouseEvents=true
         touchView.cat=self;touchView.setAccessibilityRole(.button)
-        touchView.setAccessibilityLabel("桌面猫咪，单击摸摸，双击打开工作室，拖动调整位置，右键显示菜单")
+        touchView.setAccessibilityLabel(studioText("桌面猫咪，单击摸摸，双击打开工作室，拖动调整位置，右键显示菜单", "Desktop cat. Click to pet, double-click to open the studio, drag to move, or right-click for options."))
         input.contentView=touchView
         bubbleButton.isBordered=false;bubbleButton.target=self;bubbleButton.action=#selector(openNotice)
         bubbleButton.hover={ [weak self] value in self?.hover(value) };bubble.contentView=bubbleButton
@@ -129,7 +129,7 @@ final class DesktopCat:NSObject,WKNavigationDelegate {
         timer=Timer(timeInterval:1.0/30,repeats:true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(timer!,forMode:.common)
         if let root=Bundle.main.resourceURL?.appendingPathComponent("Web") {
-            web.loadFileURL(root.appendingPathComponent("desktopCat.html"),allowingReadAccessTo:root)
+            web.loadFileURL(root.appendingPathComponent(StudioLanguage.resource("desktopCat.html")),allowingReadAccessTo:root)
         }
     }
     deinit {timer?.invalidate();NotificationCenter.default.removeObserver(self);NSWorkspace.shared.notificationCenter.removeObserver(self)}
@@ -185,9 +185,10 @@ final class DesktopCat:NSObject,WKNavigationDelegate {
         for window in [art,input] {window.setFrame(rect,display:true);if !window.isVisible {window.orderFrontRegardless()}}
         if inbox.notices.isEmpty {bubble.orderOut(nil)}
         else {
-            bubbleButton.title=inbox.label+"  ›"
-            bubbleButton.setAccessibilityLabel(inbox.label+"，打开工作室处理")
-            let width=min(198,max(112,CGFloat(inbox.label.count)*12+26))
+            let label = inbox.label(english:StudioLanguage.english)
+            bubbleButton.title=label+"  ›"
+            bubbleButton.setAccessibilityLabel(label+studioText("，打开工作室处理", ". Open Neon Studio to review."))
+            let width=min(198,max(112,CGFloat(label.count)*12+26))
             let x=max(safe.minX,min(position.x+56-width/2,safe.maxX-width))
             bubble.setFrame(NSRect(x:x,y:position.y+86,width:width,height:30),display:true)
             if !bubble.isVisible {bubble.orderFrontRegardless()}
@@ -254,21 +255,21 @@ final class DesktopCat:NSObject,WKNavigationDelegate {
         screenID=nil;restorePosition();refresh()
     }
     func makeMenu()->NSMenu {
-        let menu=NSMenu(title:"桌面猫")
+        let menu=NSMenu(title:studioText("桌面猫", "Desktop Cat"))
         func item(_ title:String,_ selector:Selector)->NSMenuItem {let v=menu.addItem(withTitle:title,action:selector,keyEquivalent:"");v.target=self;return v}
-        _=item(isHidden ? "显示桌面猫":"隐藏桌面猫",#selector(toggleHidden))
-        _=item("回到桌面看猫",#selector(reveal))
-        _=item("陪猫玩一会儿",#selector(play))
-        let sound=item("猫咪提醒声音",#selector(toggleMuted));sound.state=muted ? .off:.on
-        let cats=NSMenu(title:"更换猫咪"),choice=NSMenuItem(title:cats.title,action:nil,keyEquivalent:"")
+        _=item(isHidden ? studioText("显示桌面猫", "Show Desktop Cat"):studioText("隐藏桌面猫", "Hide Desktop Cat"),#selector(toggleHidden))
+        _=item(studioText("回到桌面看猫", "Show Cat on Desktop"),#selector(reveal))
+        _=item(studioText("陪猫玩一会儿", "Play with Cat"),#selector(play))
+        let sound=item(studioText("猫咪提醒声音", "Notification Sounds"),#selector(toggleMuted));sound.state=muted ? .off:.on
+        let cats=NSMenu(title:studioText("更换猫咪", "Choose a Cat")),choice=NSMenuItem(title:cats.title,action:nil,keyEquivalent:"")
         for (id,_) in Self.names {
             guard let name=available[id] else {continue}
-            let entry=cats.addItem(withTitle:name+(id=="orange" ? " · 默认伙伴":""),action:#selector(choose(_:)),keyEquivalent:"")
+            let entry=cats.addItem(withTitle:name+(id=="orange" ? studioText(" · 默认伙伴", " · Default"):""),action:#selector(choose(_:)),keyEquivalent:"")
             entry.target=self;entry.representedObject=id;entry.state=selected==id ? .on:.off
         }
         choice.submenu=cats;menu.addItem(choice)
-        _=item("去商店看猫咪…",#selector(shop))
-        menu.addItem(.separator());_=item("恢复猫咪默认位置",#selector(resetPosition))
+        _=item(studioText("去商店看猫咪…", "Browse Cats in Shop…"),#selector(shop))
+        menu.addItem(.separator());_=item(studioText("恢复猫咪默认位置", "Reset Cat Position"),#selector(resetPosition))
         return menu
     }
     func popUp(_ event:NSEvent,in view:NSView) {hovered=true;NSMenu.popUpContextMenu(makeMenu(),with:event,for:view);hovered=false}

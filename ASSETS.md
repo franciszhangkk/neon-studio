@@ -1,18 +1,20 @@
-# 代码、素材与品牌
+# Code, artwork and branding
 
-本项目原创程序代码适用 [MIT 许可证](LICENSE)。第三方组件按各自的许可证使用。
+[简体中文](ASSETS.zh-CN.md)
 
-## 保留权利的内容
+The [MIT License](LICENSE) applies to the original program code. Third-party components retain their own licenses.
 
-霓虹工作室的原创美术、音效和品牌由各自权利人保留权利，不在上述 MIT 授权范围内，包括以下内容。
+## Reserved rights
 
-- 角色、精灵图、场景、家具、图标、截图及其他视觉作品，包括 `Demo/Web`、`Demo/CindyFull/assets`、`Demo/Studio.icns` 和 `文档` 中的图像。
-- 原创音效、音乐及其具体声音设计。程序绘制或合成的作品同样适用此说明。通用绘图、播放与合成代码仍适用 MIT。
-- 「霓虹工作室」的名称、标志及品牌识别设计。
+The original artwork, audio and branding are excluded from the MIT grant. Their respective owners reserve all rights. This includes the following.
 
-如需另行使用或分发这些素材，请先取得相应授权。发布衍生应用时请使用有权使用的素材和独立品牌。第三方产品名称与标志属于各自的权利人。
+- Characters, sprites, scenes, furniture, icons, screenshots and other visual works, including images in `Demo/Web`, `Demo/CindyFull/assets`, `Demo/Studio.icns` and `文档`.
+- Original sound effects, music and sound designs, including procedurally generated works. General drawing, synthesis and playback code remains under MIT.
+- The name 霓虹工作室, its logo and brand identity.
 
-## 第三方组件
+Obtain appropriate permission before separately using or distributing these materials. Use your own branding and appropriately licensed assets for derivative apps. Third-party names and logos belong to their respective owners.
 
-- [markdown-it](Demo/Web/markdown-it.LICENSE.txt) 用于渲染 Markdown，保留上游 MIT 许可和署名。
-- 打包工具使用 [Python Build Standalone](Demo/CindyFull/PYTHON-RUNTIME.md)。源码仓库包含版本清单与[第三方许可文件](Demo/CindyFull/python-licenses/)，不含解释器二进制。分发内置运行时的应用时请随包保留相应许可和清单。
+## Third-party components
+
+- Markdown rendering uses [markdown-it](Demo/Web/markdown-it.LICENSE.txt), with its original MIT license and credits.
+- The build tools use [Python Build Standalone](Demo/CindyFull/PYTHON-RUNTIME.md). This repository contains version manifests and [license notices](Demo/CindyFull/python-licenses/). Distributions with a bundled interpreter must retain the relevant licenses and runtime manifests.

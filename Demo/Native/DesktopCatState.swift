@@ -60,9 +60,10 @@ struct DesktopCatInbox {
         silence();lastSound=now
         return true
     }
-    var label:String {
+    var label:String { label(english:false) }
+    func label(english:Bool)->String {
         let approvals=notices.filter{$0.action=="waiting"}.count
         let deliveries=notices.count-approvals
-        return [(approvals>0 ? "\(approvals) 待审批":nil),(deliveries>0 ? "\(deliveries) 待查收":nil)].compactMap{$0}.joined(separator:" · ")
+        return [(approvals>0 ? (english ? "\(approvals) to approve" : "\(approvals) 待审批"):nil),(deliveries>0 ? (english ? "\(deliveries) ready" : "\(deliveries) 待查收"):nil)].compactMap{$0}.joined(separator:" · ")
     }
 }

@@ -71,10 +71,10 @@ enum StudioPluginLifetime {
         }
         guard !candidates.isEmpty else { return }
         let alert = NSAlert()
-        alert.messageText = "接续已有工作室存档？"
-        alert.informativeText = "可以选择并复制原 App 的存档，原文件保持不变。也可以从新工作室开始。"
-        alert.addButton(withTitle: "选择存档")
-        alert.addButton(withTitle: "新工作室")
+        alert.messageText = studioText("接续已有工作室存档？", "Continue with an existing save?")
+        alert.informativeText = studioText("可以选择并复制原 App 的存档，原文件保持不变。也可以从新工作室开始。", "You can copy a save from the standalone app or start a new studio. Your original save will stay unchanged.")
+        alert.addButton(withTitle: studioText("选择存档", "Choose Save"))
+        alert.addButton(withTitle: studioText("新工作室", "New Studio"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         let picker = NSOpenPanel()
         picker.directoryURL = directory

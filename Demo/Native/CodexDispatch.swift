@@ -13,8 +13,23 @@ extension DispatchProvider {
         }
     }
 
-    func confirmation(new:Bool) -> String {
+    func confirmation(new:Bool, english:Bool = false) -> String {
         let app=self == .deepseek ? "DeepSeek Harness" : title
+        if english {
+            let quota = self == .cindy ? "your account or shared quota" : "your current account quota"
+            let note: String
+            switch self {
+            case .cindy:
+                note = new ? "New chats use Cindy’s current task settings and default permissions (ask). " :
+                    "The original model and permissions will carry over, including any automatic approvals. Full-access tasks cannot be resumed. "
+            case .deepseek:
+                note = new ? "New chats use DeepSeek Flash. " : ""
+            case .antigravity:
+                note = "Neon Studio will switch to Antigravity and temporarily use the clipboard. Wait for it to finish. Only Request Review mode is supported. "
+            case .codex: note = ""
+            }
+            return "The task and selected text will be sent to the local \(app) app and use \(quota). \(note)The task may read and write files as allowed by your project permissions. Neon Studio will not grant additional permissions on your behalf."
+        }
         let quota=self == .cindy ? "账号或分享额度" : "当前账号额度"
         let detail:String
         switch self {
