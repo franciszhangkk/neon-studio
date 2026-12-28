@@ -509,9 +509,11 @@ A little cat keeps you company at the edge of the screen and brings you updates.
 
 1. Everyone gets a free default cat, including returning users. Right-click it or open **View → Desktop cat** (显示 → 桌面猫) to choose from unlocked cats.
 2. The cat can stay above other apps, even in full screen. Drag it to set its roaming area. It walks, runs and rests nearby, and stops when you move the pointer close.
-3. Click to pet the cat. Double-click to open the studio. Right-click to play, mute or hide it. A hidden cat stays silent. Bring it back with **View → Desktop cat → Show desktop cat** (显示 → 桌面猫 → 显示桌面猫).
-4. New approvals and completed tasks trigger a soft meow and a bubble. The cat groups consecutive updates and skips old alerts on startup. Click a bubble to open the relevant item. Approvals come first.
-5. The cat hides while the full studio is open and returns when you go back to the desktop. The app remembers your cat, position, visibility and sound settings across restarts. You can still play with the cat, tap the window and toss paper balls inside Mini Studio.
+3. Right-click and choose Cat Size to set a size from 75% to 200%. Your choice is saved.
+4. Choose Play with Cat to offer a fish, bat a yarn ball, catch a butterfly, stretch or nap. Click the head, back, paws or tail for different reactions. Double-click to open the studio.
+5. Right-click to mute or hide the cat. A hidden cat stays silent. Bring it back with **View → Desktop cat → Show desktop cat** (显示 → 桌面猫 → 显示桌面猫).
+6. New approvals and completed tasks trigger a soft meow and a bubble. The cat groups consecutive updates and skips old alerts on startup. Click a bubble to open the relevant item. Approvals come first.
+7. The cat hides while the full studio is open and returns when you go back to the desktop. The app remembers your cat, position, visibility and sound settings across restarts. You can still play with the cat, tap the window and toss paper balls inside Mini Studio.
 
 > **Tip** — The cat never approves requests or accepts results on your behalf. Your default companion costs no points. A cat bed unlocks rooftop activities and growth.
 

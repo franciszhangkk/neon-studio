@@ -11,6 +11,9 @@ private final class CompanionTouch:NSView {
     weak var cat:DesktopCat?
     private var tracking:NSTrackingArea?
     private var down:NSPoint?,moved=false
+    var curledTailOnLeft:Bool? {
+        didSet {if oldValue != curledTailOnLeft {needsDisplay=true}}
+    }
     override var isFlipped:Bool {true}
     override func acceptsFirstMouse(for event:NSEvent?)->Bool {true}
     override func updateTrackingAreas() {
@@ -46,7 +49,11 @@ private final class CompanionTouch:NSView {
         // The art is click-through. Only the cat's body has a native input
         // region; transparent window corners keep passing through to apps.
         NSColor(srgbRed:0.1,green:0.2,blue:0.2,alpha:0.02).setFill()
-        NSBezierPath(ovalIn:NSRect(x:13,y:26,width:85,height:56)).fill()
+        let scale=bounds.width/112
+        NSBezierPath(ovalIn:NSRect(x:13*scale,y:26*scale,width:85*scale,height:56*scale)).fill()
+        if let left=curledTailOnLeft {
+            NSBezierPath(ovalIn:NSRect(x:(left ? 15:71)*scale,y:62*scale,width:26*scale,height:24*scale)).fill()
+        }
     }
 }
 
@@ -73,6 +80,14 @@ private final class CompanionBubble:NSButton {
 
 final class DesktopCat:NSObject,WKNavigationDelegate {
     static let names:[(String,String)]=[("orange",studioText("年糕", "Mochi")),("tux",studioText("黑豆", "Bean")),("cream",studioText("奶糖", "Toffee")),("smoke",studioText("墨鱼", "Inky")),("calico",studioText("花卷", "Bun")),("snowball",studioText("雪球", "Snowball")),("tabby",studioText("松饼", "Muffin")),("lihua",studioText("皮蛋", "Pepper")),("maine",studioText("雪糕", "Sundae")),("cindy",studioText("cindy", "Cindy"))]
+    private static let sizes=[75,100,125,150,200]
+    private static let activities=[("yarn",studioText("拍毛线球", "Bat a Yarn Ball")),("fish",studioText("喂小鱼", "Feed a Fish")),("butterfly",studioText("扑蝴蝶", "Catch a Butterfly")),("stretch",studioText("伸懒腰", "Stretch")),("nap",studioText("打个盹", "Take a Nap"))]
+    private var percent:Int
+    private var scale:CGFloat {CGFloat(percent)/100}
+    private var petSize:NSSize {NSSize(width:112*scale,height:92*scale)}
+    // Reserve a fixed amount of space for the unscaled notification button.
+    private var travel:NSSize {NSSize(width:max(0,safe.width-petSize.width),height:max(0,safe.height-petSize.height-40))}
+    private var interaction=0
     private let defaults:UserDefaults
     private let art:CompanionPanel,input:CompanionPanel,bubble:CompanionPanel
     private let web:WKWebView,touchView=CompanionTouch(),bubbleButton=CompanionBubble()
@@ -109,6 +124,8 @@ final class DesktopCat:NSObject,WKNavigationDelegate {
     }
     init(defaults:UserDefaults = .standard) {
         self.defaults=defaults
+        let saved=defaults.integer(forKey:"desktopCatSize")
+        percent=Self.sizes.contains(saved) ? saved:100
         selected=defaults.string(forKey:"desktopCatSelected") ?? "orange"
         art=Self.panel(0);input=Self.panel(1);bubble=Self.panel(2)
         let config=WKWebViewConfiguration();config.websiteDataStore = .nonPersistent()
@@ -118,7 +135,7 @@ final class DesktopCat:NSObject,WKNavigationDelegate {
         web.setValue(false,forKey:"drawsBackground")
         art.contentView=web;art.ignoresMouseEvents=true
         touchView.cat=self;touchView.setAccessibilityRole(.button)
-        touchView.setAccessibilityLabel(studioText("桌面猫咪，单击摸摸，双击打开工作室，拖动调整位置，右键显示菜单", "Desktop cat. Click to pet, double-click to open the studio, drag to move, or right-click for options."))
+        touchView.setAccessibilityLabel(studioText("桌面猫咪，单击摸摸，双击打开工作室，拖动调整位置，右键调整大小或陪猫玩", "Desktop cat. Click to pet, double-click to open the studio, drag to move, or right-click to resize or play."))
         input.contentView=touchView
         bubbleButton.isBordered=false;bubbleButton.target=self;bubbleButton.action=#selector(openNotice)
         bubbleButton.hover={ [weak self] value in self?.hover(value) };bubble.contentView=bubbleButton
@@ -144,7 +161,7 @@ final class DesktopCat:NSObject,WKNavigationDelegate {
         if available[selected]==nil {selected="orange";defaults.set(selected,forKey:"desktopCatSelected")}
         let now=ProcessInfo.processInfo.systemUptime
         if inbox.update(DesktopCatInbox.collect(book:book,rows:rows),now:now,audible:visible && !muted) {
-            restUntil=now+8;targetX=position.x;phase="idle"
+            restUntil=now+8;targetX=position.x;touchUntil=0;phase="idle"
         }
         refresh()
         if changed {onChange?()}
@@ -161,8 +178,9 @@ final class DesktopCat:NSObject,WKNavigationDelegate {
     }
     private func paint() {
         guard ready else {return}
-        let state:[String:Any]=["coat":selected,"phase":phase,"right":right ? 1:0,"playing":visible,"reduced":reduced]
+        let state:[String:Any]=["coat":selected,"phase":phase,"interaction":interaction,"right":right ? 1:0,"playing":visible,"reduced":reduced]
         guard let data=try? JSONSerialization.data(withJSONObject:state,options:.sortedKeys),data != lastPaint else {return}
+        touchView.curledTailOnLeft=selected=="cindy" ? right:nil
         lastPaint=data
         web.callAsyncJavaScript("window.paintDesktopCat(state)",arguments:["state":state],in:nil,in:.page) { [weak self] result in
             if case .failure=result {self?.lastPaint=Data()}
@@ -172,16 +190,16 @@ final class DesktopCat:NSObject,WKNavigationDelegate {
         let area=safe
         let x=defaults.object(forKey:"desktopCatX") as? Double ?? 0.88
         let y=defaults.object(forKey:"desktopCatY") as? Double ?? 0.03
-        anchor=NSPoint(x:area.minX+max(0,min(1,x))*(area.width-112),y:area.minY+max(0,min(1,y))*(area.height-132))
+        anchor=NSPoint(x:area.minX+max(0,min(1,x))*travel.width,y:area.minY+max(0,min(1,y))*travel.height)
         position=anchor;targetX=anchor.x;restUntil=ProcessInfo.processInfo.systemUptime+4
     }
     private func clamp(_ point:NSPoint)->NSPoint {
         let area=safe
-        return NSPoint(x:max(area.minX,min(point.x,area.maxX-112)),y:max(area.minY,min(point.y,area.maxY-132)))
+        return NSPoint(x:max(area.minX,min(point.x,area.minX+travel.width)),y:max(area.minY,min(point.y,area.minY+travel.height)))
     }
     private func placeWindows() {
         position=clamp(position)
-        let rect=NSRect(origin:position,size:NSSize(width:112,height:92))
+        let rect=NSRect(x:position.x.rounded(),y:position.y.rounded(),width:petSize.width,height:petSize.height)
         for window in [art,input] {window.setFrame(rect,display:true);if !window.isVisible {window.orderFrontRegardless()}}
         if inbox.notices.isEmpty {bubble.orderOut(nil)}
         else {
@@ -189,8 +207,8 @@ final class DesktopCat:NSObject,WKNavigationDelegate {
             bubbleButton.title=label+"  ›"
             bubbleButton.setAccessibilityLabel(label+studioText("，打开工作室处理", ". Open Neon Studio to review."))
             let width=min(198,max(112,CGFloat(label.count)*12+26))
-            let x=max(safe.minX,min(position.x+56-width/2,safe.maxX-width))
-            bubble.setFrame(NSRect(x:x,y:position.y+86,width:width,height:30),display:true)
+            let x=max(safe.minX,min(rect.midX-width/2,safe.maxX-width))
+            bubble.setFrame(NSRect(x:x,y:rect.minY+(86*scale).rounded(),width:width,height:30),display:true)
             if !bubble.isVisible {bubble.orderFrontRegardless()}
         }
     }
@@ -202,37 +220,56 @@ final class DesktopCat:NSObject,WKNavigationDelegate {
         // in either order. The current local pointer position keeps it still.
         let pointer=NSEvent.mouseLocation
         let near=hovered || [input,bubble].contains{$0.isVisible && $0.frame.contains(pointer)}
-        if !near && now>=touchUntil && !reduced {
+        if touchUntil>0 {
+            guard now>=touchUntil else {return}
+            touchUntil=0;phase="idle";restUntil=now+4
+        }
+        if !near && !reduced {
             if abs(targetX-position.x)>0.5 {
                 right=targetX>position.x
                 let step=min(abs(targetX-position.x),CGFloat(dt)*(phase=="run" ? 62:26))
                 position.x+=right ? step:-step
-                if abs(targetX-position.x)<=0.5 {restUntil=now+Double.random(in:4...10);phase=["idle","lick","sleep"].randomElement()!}
+                if abs(targetX-position.x)<=0.5 {restUntil=now+Double.random(in:4...10);phase=["idle","lick","sleep","stretch","peek"].randomElement()!}
                 placeWindows()
             } else if now>=restUntil {
                 targetX=clamp(NSPoint(x:anchor.x+CGFloat.random(in:-90...90),y:anchor.y)).x
                 phase=Bool.random() ? "walk":"run"
             }
-        } else if near && now>=touchUntil && (phase=="walk" || phase=="run") {phase="idle";targetX=position.x;restUntil=now+3}
-        if now>=touchUntil && ["head","back","paw","tail","play"].contains(phase) {phase="idle";restUntil=now+4}
+        } else if phase=="walk" || phase=="run" {phase="idle";targetX=position.x;restUntil=now+3}
         paint()
     }
     func hover(_ flag:Bool) {hovered=flag}
     func touch(at point:NSPoint) {
-        let x=right ? point.x:112-point.x
-        touch(point.y>70 ? "paw":x<30 ? "tail":point.y<55 ? "head":"back")
+        let x=right ? point.x/scale:112-point.x/scale,y=point.y/scale
+        touch(x<30 || (selected=="cindy" && x<40 && y>70) ? "tail":y>70 ? "paw":x>50 && y<58 ? "head":"back")
     }
-    func touch(_ part:String) {guard visible else {return};phase=part;targetX=position.x;touchUntil=ProcessInfo.processInfo.systemUptime+2;paint()}
+    func touch(_ part:String) {
+        guard visible else {return}
+        interaction+=1
+        phase=part;targetX=position.x
+        let duration:Double
+        switch part {
+        case "nap": duration=15
+        case "butterfly","yarn": duration=5
+        case "fish","stretch": duration=3
+        default: duration=2
+        }
+        touchUntil=ProcessInfo.processInfo.systemUptime+duration
+        paint()
+    }
     func drag(by delta:NSPoint) {
         let point=NSPoint(x:position.x+delta.x,y:position.y+delta.y)
-        if let target=NSScreen.screens.first(where:{$0.frame.contains(NSPoint(x:point.x+56,y:point.y+46))}) {screenID=Self.identity(target)}
-        position=clamp(point);anchor=position;targetX=position.x;phase="idle";placeWindows();paint()
+        if let target=NSScreen.screens.first(where:{$0.frame.contains(NSPoint(x:point.x+petSize.width/2,y:point.y+petSize.height/2))}) {screenID=Self.identity(target)}
+        position=clamp(point);anchor=position;targetX=position.x;touchUntil=0;phase="idle";placeWindows();paint()
     }
     func finishDrag() {
         anchor=position;targetX=position.x
+        saveAnchor()
+    }
+    private func saveAnchor() {
         defaults.set(Self.identity(screen),forKey:"desktopCatScreen")
-        defaults.set((anchor.x-safe.minX)/max(1,safe.width-112),forKey:"desktopCatX")
-        defaults.set((anchor.y-safe.minY)/max(1,safe.height-132),forKey:"desktopCatY")
+        defaults.set((anchor.x-safe.minX)/max(1,travel.width),forKey:"desktopCatX")
+        defaults.set((anchor.y-safe.minY)/max(1,travel.height),forKey:"desktopCatY")
     }
     @objc private func screensChanged() {restorePosition();refresh()}
     @objc private func spaceChanged() {hovered=false;refresh()}
@@ -248,7 +285,22 @@ final class DesktopCat:NSObject,WKNavigationDelegate {
         guard let id=item.representedObject as? String,available[id] != nil else {return}
         selected=id;defaults.set(id,forKey:"desktopCatSelected");touch("head");paint();onChange?()
     }
-    @objc private func play() {touch("play")}
+    @objc private func play(_ item:NSMenuItem) {
+        guard let id=item.representedObject as? String else {return}
+        if isHidden || studioVisible {reveal()}
+        touch(id)
+    }
+    @objc private func resizeCat(_ item:NSMenuItem) {
+        guard Self.sizes.contains(item.tag),percent != item.tag else {return}
+        // Keep the paws planted and preserve the original roaming centre.
+        let delta=scale-CGFloat(item.tag)/100
+        percent=item.tag;defaults.set(percent,forKey:"desktopCatSize")
+        func resized(_ p:NSPoint)->NSPoint {clamp(NSPoint(x:p.x+56*delta,y:p.y+12*delta))}
+        position=resized(position);anchor=resized(anchor);targetX=position.x
+        if phase=="walk" || phase=="run" {phase="idle"}
+        saveAnchor()
+        refresh();touchView.needsDisplay=true;onChange?()
+    }
     @objc private func shop() {onShop?()}
     @objc private func resetPosition() {
         for key in ["desktopCatX","desktopCatY","desktopCatScreen"] {defaults.removeObject(forKey:key)}
@@ -259,15 +311,28 @@ final class DesktopCat:NSObject,WKNavigationDelegate {
         func item(_ title:String,_ selector:Selector)->NSMenuItem {let v=menu.addItem(withTitle:title,action:selector,keyEquivalent:"");v.target=self;return v}
         _=item(isHidden ? studioText("显示桌面猫", "Show Desktop Cat"):studioText("隐藏桌面猫", "Hide Desktop Cat"),#selector(toggleHidden))
         _=item(studioText("回到桌面看猫", "Show Cat on Desktop"),#selector(reveal))
-        _=item(studioText("陪猫玩一会儿", "Play with Cat"),#selector(play))
+        func submenu(_ title:String)->NSMenu {
+            let child=NSMenu(title:title),entry=NSMenuItem(title:title,action:nil,keyEquivalent:"")
+            entry.submenu=child;menu.addItem(entry);return child
+        }
+        let games=submenu(studioText("陪猫玩一会儿", "Play with Cat"))
+        for (id,label) in Self.activities {
+            let action=games.addItem(withTitle:label,action:#selector(play(_:)),keyEquivalent:"")
+            action.target=self;action.representedObject=id
+        }
+        let sizes=submenu(studioText("猫咪大小", "Cat Size"))
+        for value in Self.sizes {
+            let label=value==100 ? studioText("100% · 默认", "100% · Default"):"\(value)%"
+            let option=sizes.addItem(withTitle:label,action:#selector(resizeCat(_:)),keyEquivalent:"")
+            option.target=self;option.tag=value;option.state=value==percent ? .on:.off
+        }
         let sound=item(studioText("猫咪提醒声音", "Notification Sounds"),#selector(toggleMuted));sound.state=muted ? .off:.on
-        let cats=NSMenu(title:studioText("更换猫咪", "Choose a Cat")),choice=NSMenuItem(title:cats.title,action:nil,keyEquivalent:"")
+        let cats=submenu(studioText("更换猫咪", "Choose a Cat"))
         for (id,_) in Self.names {
             guard let name=available[id] else {continue}
             let entry=cats.addItem(withTitle:name+(id=="orange" ? studioText(" · 默认伙伴", " · Default"):""),action:#selector(choose(_:)),keyEquivalent:"")
             entry.target=self;entry.representedObject=id;entry.state=selected==id ? .on:.off
         }
-        choice.submenu=cats;menu.addItem(choice)
         _=item(studioText("去商店看猫咪…", "Browse Cats in Shop…"),#selector(shop))
         menu.addItem(.separator());_=item(studioText("恢复猫咪默认位置", "Reset Cat Position"),#selector(resetPosition))
         return menu

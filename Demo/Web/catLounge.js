@@ -212,8 +212,23 @@ window.CatLounge = (() => {
     cindy:['#100f18','#222129','#18171e','#35333f','#25242c','#191821','#ed1647','#fffef6']
   };
   function kitten(c,t,{x,y,sleep,hop,swipe,right,stride,tux=false,coat=tux?'tux':'orange',
-    lift=48*hop,bat=0,crouch=0,snuggle=0,shelf=0,tilt=0}){
-    const {rect:r,oval}=tools(c);
+    lift=48*hop,bat=0,crouch=0,snuggle=0,shelf=0,tilt=0,pixels=null}){
+    let {rect:r,oval}=tools(c);
+    // Desktop art can rotate twice (body and head). Composite finished
+    // layers so antialiasing never exposes seams between adjacent rows.
+    function layer(buffer){
+      if(!buffer)return;
+      const target=c,rect=r;
+      c=buffer;r=tools(c).rect;
+      const {width,height}=c.canvas;
+      c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,width,height);
+      c.imageSmoothingEnabled=false;
+      c.setTransform(4,0,0,4,width/2,height*3/4);
+      return ()=>{
+        target.drawImage(c.canvas,-width/8,-height*3/16,width/4,height/4);
+        c=target;r=rect
+      }
+    }
     const [edge,orange,dark,light,cream,shade,collar,eye]=coats[coat]||coats.orange;
     tux=coat==='tux';
     const maine=coat==='maine',lihua=coat==='lihua',cindy=coat==='cindy';
@@ -221,6 +236,15 @@ window.CatLounge = (() => {
     // Pixel ellipses in two-pixel units.
     function disk(x,y,a,b,col){
       x=round(x);y=round(y);
+      if(pixels?.fine){
+        // Two steps per original pixel, centred on the same silhouette.
+        for(let j=-2*b-1;j<=2*b;j++){
+          const dy=(j+.5)/(2*b+1);
+          const w=round((2*a+1)*Math.sqrt(1-dy*dy));
+          r(x+.5-w/2,y+.5+j/2,w,.5,col)
+        }
+        return
+      }
       for(let j=-b;j<=b;j++){
         const w=round(a*Math.sqrt(1-(j/(b+.28))**2));
         r(x-w,y+j,w*2+1,1,col)
@@ -232,6 +256,7 @@ window.CatLounge = (() => {
     oval(x+4,y,37-hop*11-shelf*11,7-shelf*4,'#170e2595');
     oval(x+2,y,27-hop*10-shelf*8,4-shelf*2,'#1f0f2870');
     c.save();c.translate(x,y-round(lift));c.rotate(tilt);c.scale(2,2);
+    const bodyDone=layer(pixels?.body);
     const step=Math.sin(t*11),sway=round(1.5*stride*Math.abs(step));
     const side=2*right-1;
     const bodyX=round(-5*side),bodyY=-10+round(3*sleep+2*crouch)-sway;
@@ -311,6 +336,7 @@ window.CatLounge = (() => {
     if(bat<.05||side<0)paw(headX+4-foot,-2-round(hop*4));
     if(swipe<.05&&(bat<.05||side>=0))paw(headX-4+foot,-2-round(hop*4));
     c.save();c.translate(headX,headY);c.rotate(snuggle*side*.13);
+    const headDone=layer(pixels?.head);
     const blink=sleep>.43||t%4.3>4.12||t%7.6>7.45;
     if(cindy){
       for(const sign of [-1,1]){
@@ -331,14 +357,16 @@ window.CatLounge = (() => {
           const bend=snuggle>.6?1:-1;
           r(k-3,0,7,1,eye);r(k-3,bend,1,1,eye);r(k+3,bend,1,1,eye)
         }else{
-          disk(k,-up,4,4,eye);disk(k+round(side*.7),-up,1,2,edge)
+          disk(k,-up,4,4,eye);disk(k+round(side*.7),-up,1,2,edge);
+          if(pixels?.fine)r(k+side-.5,-1-up,1,1,'#ffffff')
         }
       }
       r(-1,4-up,3,1,eye);r(0,5-up,1,1,eye);
       if(sleep<.55){
         r(-6,9,13,1,collar);r(-4,10,9,1,collar);
         disk(0,13,2,2,edge);disk(0,13,2,1,'#9799aa');
-        disk(0,12,1,1,'#e6e7ef');r(-1,12,1,1,'#ffffff');r(0,14,1,1,edge)
+        disk(0,12,1,1,'#e6e7ef');r(-1,12,1,1,'#ffffff');r(0,14,1,1,edge);
+          if(pixels?.fine){r(-1.5,13.5,4,.5,'#77798b');r(0,13,1,1,edge)}
       }
     }else{
       for(const s of [-1,1]){
@@ -421,7 +449,7 @@ window.CatLounge = (() => {
         disk(0,12,2,2,edge);disk(0,12,1,1,'#ffbe29');r(-1,11,1,1,'#fff7a9')
       }
     }
-    c.restore();
+    headDone?.();c.restore();
     if(bat>.02){
       const dir=side>0?1:-1,n=round(bat*10);
       for(const col of [edge,cream]){
@@ -440,7 +468,7 @@ window.CatLounge = (() => {
       disk(px,py,4,4,edge);disk(px,py,3,3,cream);r(px-1,py,3,2,'#fa947f');
       for(const d of [-2,0,2])r(px+d,py-2,1,1,'#fa947f')
     }
-    c.restore()
+    bodyDone?.();c.restore()
   }
   function play(c,t,p,handle){
     const {x,y,u,hop,swipe,sleep}=p,{rect:r,glow,line}=tools(c);

@@ -144,6 +144,7 @@ if command -v node >/dev/null; then
     node Demo/Tests/TerraceTests.js
     node Demo/Tests/IndoorRotationTests.js
     node Demo/Tests/CompanionCatsTests.js
+    node Demo/Tests/DesktopCatAnimationTests.js
     node Demo/Tests/AmbienceTests.js
     node Demo/Tests/LeaderRoomTests.js
     node Demo/Tests/CollectionTests.js

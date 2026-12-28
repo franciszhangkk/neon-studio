@@ -614,7 +614,9 @@ window.StudioGuideContent={
       "steps": [
         "Everyone gets a free default cat, including returning users. Right-click it or open “View → Desktop cat” to choose from unlocked cats.",
         "The cat can stay above other apps, even in full screen. Drag it to set its roaming area. It walks, runs and rests nearby, and stops when you move the pointer close.",
-        "Click to pet the cat. Double-click to open the studio. Right-click to play, mute or hide it. A hidden cat stays silent. Bring it back with “View → Desktop cat → Show desktop cat”.",
+        "Right-click and choose Cat Size to set a size from 75% to 200%. Your choice is saved.",
+        "Choose Play with Cat to offer a fish, bat a yarn ball, catch a butterfly, stretch or nap. Click the head, back, paws or tail for different reactions. Double-click to open the studio.",
+        "Right-click to mute or hide the cat. A hidden cat stays silent. Bring it back with “View → Desktop cat → Show desktop cat”.",
         "New approvals and completed tasks trigger a soft meow and a bubble. The cat groups consecutive updates and skips old alerts on startup. Click a bubble to open the relevant item. Approvals come first.",
         "The cat hides while the full studio is open and returns when you go back to the desktop. The app remembers your cat, position, visibility and sound settings across restarts. You can still play with the cat, tap the window and toss paper balls inside Mini Studio."
       ],

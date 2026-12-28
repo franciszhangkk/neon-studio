@@ -45,6 +45,39 @@ private struct Failure:Error {let message:String}
     try check(choices.items.count==4 && choices.item(withTitle:"雪球")==nil,"locked cat exposed")
     try menuAction(choices,"cindy");try await pause(120)
     try check(cat.testSelected=="cindy","cindy selection failed")
+    func capture(_ name:String) async throws {
+        let image=try await cat.testWeb.takeSnapshot(configuration:nil)
+        let rep=NSBitmapImageRep(data:image.tiffRepresentation!)!
+        try rep.representation(using:.png,properties:[:])!.write(to:out.appendingPathComponent(name+".png"))
+    }
+    for value in [75,100,125,150,200] {
+        let sizes=cat.makeMenu().item(withTitle:"猫咪大小")!.submenu!
+        try menuAction(sizes,value==100 ? "100% · 默认":"\(value)%")
+        try await pause(100)
+        let size=NSSize(width:112*CGFloat(value)/100,height:92*CGFloat(value)/100)
+        try check(cat.testWindows[0].frame.size==size && cat.testInput.bounds.size==size,"mismatched size")
+        let canvas=try await cat.testWeb.evaluateJavaScript("document.querySelector('canvas').clientWidth")
+        try check(canvas as? Int==Int(size.width),"canvas did not resize")
+        let sharp=try await cat.testWeb.evaluateJavaScript("document.querySelector('canvas').width === Math.round(innerWidth * devicePixelRatio)")
+        try check(sharp as? Bool==true,"backing resolution mismatch")
+        try await capture("size-\(value)")
+        cat.touch(at:NSPoint(x:size.width*0.55,y:size.height*0.81));try await pause(80)
+        let part=try await cat.testWeb.evaluateJavaScript("window.desktopCatSnapshot().phase")
+        try check(part as? String=="paw","scaled paw target failed")
+    }
+    let large=cat.testWindows[0].frame
+    under.setFrame(large,display:true);under.orderFrontRegardless();try await pause(150)
+    try check(NSWindow.windowNumber(at:NSPoint(x:large.minX+156,y:large.minY+65),belowWindowWithWindowNumber:0)==cat.testWindows[1].windowNumber,"scaled input mask failed")
+    try check(NSWindow.windowNumber(at:NSPoint(x:large.minX+2,y:large.minY+2),belowWindowWithWindowNumber:0)==under.windowNumber,"scaled corner blocked")
+    under.orderOut(nil)
+    let games=cat.makeMenu().item(withTitle:"陪猫玩一会儿")!.submenu!
+    for (title,id) in [("拍毛线球","yarn"),("喂小鱼","fish"),("扑蝴蝶","butterfly"),("伸懒腰","stretch"),("打个盹","nap")] {
+        try menuAction(games,title);try await pause(id=="stretch" ? 1300:350)
+        let active=try await cat.testWeb.evaluateJavaScript("window.desktopCatSnapshot().phase")
+        try check(active as? String==id,"activity did not start")
+        try await capture(id)
+    }
+    print("PASS five sizes, scaled click mask, transparent corners, paw detection and five interactions")
     try menuAction(choices,"奶糖");try await pause(100)
     try check(cat.testSelected=="cream","owned cat selection failed")
     let anchor=cat.testAnchor
@@ -57,6 +90,8 @@ private struct Failure:Error {let message:String}
     let approval:[String:Any]=["id":"task","turn":"turn","state":"waiting","waitingKind":"approval","approvals":[["approvalId":"one"]]]
     book["parcels"]=[["id":"done","key":"done/turn","read":false]]
     cat.update(book:book,rows:[approval]);try await pause(1100)
+    let gap=cat.testWindows[2].frame.minY-cat.testWindows[0].frame.minY
+    try check(abs(gap-172)<1,"bubble did not follow resized cat, offset \(gap)")
     try check(cat.testSoundCount==1,"new work did not produce one aggregated mew")
     cat.testBubble.performClick(nil)
     try check(opened.last=="waiting:task/turn","approval bubble did not prioritize the exact task")
@@ -83,6 +118,7 @@ private struct Failure:Error {let message:String}
     defer {restored.stop()}
     restored.update(book:book,rows:[approval]);restored.setStudioVisible(false)
     for _ in 0..<100 {if restored.testWindows[0].isVisible {break};try await pause(50)}
+    try check(restored.testWindows[0].frame.width==224,"restart lost cat size")
     try check(restored.testSelected=="cream" && restored.muted && hypot(restored.testAnchor.x-newAnchor.x,restored.testAnchor.y-newAnchor.y)<1,"restart lost selection, audio or position")
     try check(restored.testSoundCount==0,"startup replayed old alerts")
     book["parcels"]=[];restored.update(book:book,rows:[]);restored.hover(false)

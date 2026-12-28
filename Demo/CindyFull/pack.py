@@ -14,7 +14,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = Path(__file__).resolve().parent
-VERSION = '1.8.12'
+VERSION = '1.8.13'
 parser = argparse.ArgumentParser()
 parser.add_argument('--app', type=Path, default=ROOT / '.build/StudioPluginCandidate.app')
 parser.add_argument('--output', type=Path, default=ROOT / '发布包/Cindy完整插件验证版' / VERSION)
@@ -48,7 +48,7 @@ with ZipFile(ROOT / 'Demo/CindyBridge/NeonStudio.cindy') as bridge:
 (stage / 'assets').mkdir()
 shutil.copyfile(SOURCE / 'assets/icon.png', stage / 'assets/icon.png')
 manifest.update(version=VERSION, icon='assets/icon.png', minCindyVersion='0.1.200',
-    releaseNotes='补齐英文审批、连接提示和任务交接文案，修复窄窗口下顶栏、好友与收藏柜的文字遮挡。使用指南增加语言切换说明。',
+    releaseNotes='桌面猫支持 75% 到 200% 五档大小，重启后记住选择，放大时轮廓更清晰。右键陪猫拍毛线球、喂小鱼、扑蝴蝶、伸懒腰或打盹。轻点头、背、爪子和尾巴，看看不同反应。',
     description='把 Mac 桌面变成一间像素办公室。点开工位，看看 Cindy、Codex、DeepSeek 和 Antigravity 谁在忙、谁在等你确认，还能让他们一起开会、交接任务。收工后，带大家上楼泡温泉、撸猫。支持简体中文和英文。仅适用于搭载 Apple 芯片且运行 macOS 14 或更高版本的 Mac。',
     mainView=dict(title='霓虹工作室', icon='globe', html='launcher.html'),
     node=dict(entry='node/worker.cjs', protocol='json-rpc-stdio', lifecycle='resident'))

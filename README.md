@@ -15,7 +15,7 @@ Neon Studio reads local activity from **Codex, Antigravity, DeepSeek Harness (DS
 
 ## Quick start
 
-1. Download the [Mac app](https://github.com/franciszhangkk/neon-studio/releases/latest/download/NeonStudio-Universal.dmg), open the DMG and drag **Neon Studio** (霓虹工作室) to Applications. The standalone release includes Python. Version 1.8.12 is ad hoc signed and has not been notarized by Apple. See the [release notes and checksums](https://github.com/franciszhangkk/neon-studio/releases/latest).
+1. Download the [Mac app](https://github.com/franciszhangkk/neon-studio/releases/latest/download/NeonStudio-Universal.dmg), open the DMG and drag **Neon Studio** (霓虹工作室) to Applications. The standalone release includes Python. Version 1.8.13 is ad hoc signed and has not been notarized by Apple. See the [release notes and checksums](https://github.com/franciszhangkk/neon-studio/releases/latest).
 2. Start a task in a supported client. Open **Connections** (本机连接) to check its status. No accounts set up yet? Try **Demo** (操作演示) to explore with sample data.
 3. Click a raised hand to see what’s blocking a task. Open a finished result at the desk, ask a follow-up or click **Finish & archive** (完成并归档) to save it in **Inbox** (收件箱).
 

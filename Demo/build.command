@@ -72,8 +72,8 @@ cat > "$contents/Info.plist" <<'PLIST'
 <key>CFBundleName</key><string>霓虹工作室</string>
 <key>CFBundleDisplayName</key><string>霓虹工作室</string>
 <key>CFBundleExecutable</key><string>Studio</string>
-<key>CFBundleVersion</key><string>26</string>
-<key>CFBundleShortVersionString</key><string>1.8.12</string>
+<key>CFBundleVersion</key><string>27</string>
+<key>CFBundleShortVersionString</key><string>1.8.13</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>LSMultipleInstancesProhibited</key><true/>
