@@ -1,8 +1,9 @@
 import Foundation
 import CryptoKit
+import Darwin
 
 /// The page gets a per-question handle. Only the native side knows the item
-/// and can route a click. Keep replies in memory until a receiver is present.
+/// and can route a click. Never queue a reply for a future connection.
 final class StudioReplies {
     struct Target {
         let thread, turn, item, id: String
@@ -24,24 +25,36 @@ final class StudioReplies {
             receipt = directory.appendingPathComponent(id+".ack")
         }
 
+        // Inspect only entries directly beneath the same private directory
+        // we validated. Never traverse a linked ancestor or follow a leaf link.
+        private func entry(_ url: URL) -> stat? {
+            let fd = open(url.deletingLastPathComponent().path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW_ANY | O_CLOEXEC)
+            guard fd >= 0 else { return nil }
+            defer { close(fd) }
+            var directory = stat(), info = stat()
+            guard fstat(fd, &directory) == 0, directory.st_uid == geteuid(),
+                  directory.st_mode & 0o7777 == 0o700,
+                  fstatat(fd, url.lastPathComponent, &info, AT_SYMLINK_NOFOLLOW) == 0,
+                  info.st_uid == geteuid(), info.st_nlink == 1 else { return nil }
+            return info
+        }
+
         var received: Bool {
-            guard let info = try? FileManager.default.attributesOfItem(atPath:receipt.path) else { return false }
-            return info[.type] as? FileAttributeType == .typeRegular && info[.size] as? Int == 0
-                && info[.ownerAccountID] as? UInt32 == getuid()
+            guard let info = entry(receipt) else { return false }
+            return info.st_mode & S_IFMT == S_IFREG && info.st_size == 0
         }
         var listening: Bool {
-            (try? FileManager.default.attributesOfItem(atPath:socket.path)[.type] as? FileAttributeType) == .typeSocket
+            // A probe connection would consume this one-shot receiver.
+            guard let info = entry(socket), info.st_mode & S_IFMT == S_IFSOCK else { return false }
+            let stamp = info.st_mtimespec
+            let modified = Double(stamp.tv_sec) + Double(stamp.tv_nsec) / 1e9
+            return abs(Date().timeIntervalSince1970 - modified) <= 90
         }
 
         // stdin only. No answer in process arguments, URLs, files, logs or clipboard.
-        func deliver(_ answer: String, using script: URL, wait: TimeInterval = 15) -> String {
-            let end = ProcessInfo.processInfo.systemUptime + wait
-            while !listening {
-                if received { return "stale" }
-                if ProcessInfo.processInfo.systemUptime >= end { return "failed" }
-                Thread.sleep(forTimeInterval:0.2)
-            }
+        func deliver(_ answer: String, using script: URL) -> String {
             guard !received else { return "stale" }
+            guard listening else { return "failed" }
             let body = ["thread":thread, "turn":turn, "item":item, "answer":answer]
             guard let bytes = try? JSONSerialization.data(withJSONObject:body) else { return "failed" }
             let process = Process(), input = Pipe(), output = Pipe()
@@ -85,6 +98,9 @@ final class StudioReplies {
         let result = rows.map { source -> WorkRow in
             var row = source
             row.removeValue(forKey:"questionID")
+            row.removeValue(forKey:"replyID")
+            row.removeValue(forKey:"replyState")
+            row.removeValue(forKey:"questionRef")
             guard let q = Target(source,directory:directory) else { return row }
             if q.received || states[q.id] == "sent" {
                 row.removeValue(forKey:"waitingKind")
@@ -93,15 +109,23 @@ final class StudioReplies {
             } else {
                 questions[q.id] = q
                 row["questionRef"] = q.id
-                if let studio = row["studio"] as? String, enabled.contains(studio) {
+                // A project grant does not mean this turn called the receiver.
+                // Preserve a pending or uncertain result even if its socket closed.
+                let allowed=(row["studio"] as? String).map(enabled.contains) == true
+                if let state=states[q.id] {
                     row["replyID"] = q.id
-                    row["replyState"] = q.listening ? "ready" : "connecting"
-                    targets[q.id] = q
+                    row["replyState"] = state
+                } else if allowed {
+                    if q.listening {
+                        row["replyID"] = q.id
+                        row["replyState"] = "ready"
+                        targets[q.id] = q
+                    } else { row["replyState"] = "offline" }
                 }
             }
             return row
         }
-        states = states.filter { $0.value == "sending" || targets[$0.key] != nil }
+        states = states.filter { $0.value == "sending" || questions[$0.key] != nil }
         return result
     }
 
@@ -121,13 +145,16 @@ final class StudioReplies {
 
     func send(_ rows: [WorkRow], key: String, at: Double, id: String, answer: String,
               script: URL?, completion: @escaping (String) -> Void) {
-        guard let target = targets[id], target.thread+"/"+target.turn == key.lowercased(),
+        guard let target = questions[id], target.thread+"/"+target.turn == key.lowercased(),
               let thread = StudioFloor.requestTarget(rows,key:key,at:at,kind:"input"),
               target.thread == thread.lowercased(),
-              rows.contains(where:{ $0["replyID"] as? String == id && $0["id"] as? String == thread }),
               !target.received else { completion("stale"); return }
         guard states[id] == nil else { return } // The first click owns the callback.
-        guard let script, !answer.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty,
+        guard targets[id] != nil, rows.contains(where:{ $0["replyID"] as? String == id && $0["id"] as? String == thread }) else {
+            completion(rows.contains(where:{$0["questionRef"] as? String == id && $0["replyState"] as? String == "offline"}) ? "failed":"stale")
+            return
+        }
+        guard let script, target.listening,!answer.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty,
               !answer.contains("\0"), answer.utf8.count <= 128*1024 else { completion("failed"); return }
         states[id] = "sending"
         DispatchQueue.global(qos:.userInitiated).async {

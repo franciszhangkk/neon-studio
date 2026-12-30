@@ -19,11 +19,12 @@ parser.add_argument('--suite', action='append', help='Run only the named existin
 args = parser.parse_args()
 source_runtime = args.python.resolve(strict=True)
 tests = [ROOT / 'Demo/Discussion' / name for name in (
-    'test_setup_project.py', 'test_python_connectors.py', 'test_deepseek_dispatch.py',
+    'test_setup_project.py', 'test_connector_session.py', 'test_preset_cleanup.py',
+    'test_discuss.py', 'test_deepseek_host.py', 'test_python_connectors.py', 'test_deepseek_dispatch.py',
     'test_codex_dispatch.py', 'test_dispatch_approvals.py', 'test_handoffs.py',
     'test_replies.py', 'test_collaboration_client.py', 'test_collaboration_context.py',
     'test_cindy_receipt.py', 'test_gemini.py')]
-tests.append(ROOT / 'Demo/CindyBridge/test_dispatch.py')
+tests.extend(ROOT / 'Demo/CindyBridge' / name for name in ('test_dispatch.py','test_initiator.py'))
 if args.suite:
     tests = [test for test in tests if test.name in args.suite]
     if len(tests) != len(set(args.suite)):

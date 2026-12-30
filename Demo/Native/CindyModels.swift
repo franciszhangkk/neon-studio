@@ -1,5 +1,6 @@
 import Foundation
 import CryptoKit
+import Darwin
 
 // Only the plugin sees Cindy's complete routes. A picker page can return an
 // opaque, account-scoped catalogue key and one of that entry's effort values.
@@ -19,7 +20,7 @@ struct CindyModels {
 
     private struct Heart:Decodable {
         let version:Int, at:Double
-        let unified,initiator,dispatch:Bool?
+        let unified,initiator,dispatch,listenerRequired:Bool?
         // Project handoffs use Cindy's own task settings, not the meeting model.
         var supportsDispatch:Bool { dispatch==true && unified==true && mode=="models" }
         let mode,route,selection,model,label,source,effort:String?
@@ -31,6 +32,7 @@ struct CindyModels {
             var row:[String:Any]=["cindy":state=="ready","cindyMode":mode!,
                                   "cindyRoute":state,"cindyUnified":unified==true]
             row["cindyInitiator"]=initiator==true
+            row["cindyListenerRequired"]=listenerRequired==true
             row["cindyDispatch"]=supportsDispatch
             guard mode=="models" else {return row}
             row["cindyProfile"]=profile
@@ -83,9 +85,116 @@ struct CindyModels {
         return c.folder.deletingLastPathComponent().deletingLastPathComponent().lastPathComponent
     }
 
-    func pendingInvitation() -> Bool {
-        guard let c=current(),c.beat.initiator==true,
+    // Cindy can only see its own mailbox. Publish a short-lived local
+    // availability hint there, never a permission, topic or conversation ID.
+    // A late refresh after sleep or quit cannot revive the previous instance.
+    final class Listener {
+        let epoch=UUID().uuidString.lowercased().replacingOccurrences(of:"-",with:"")
+        private let lock=NSLock()
+        private let queue=DispatchQueue(label:"studio.cindy.listener",qos:.utility)
+        private let interval:TimeInterval
+        private var stopped=false,folder:URL?
+        private var timer:DispatchSourceTimer?
+        private var activity:NSObjectProtocol?
+        private let name="studio-listener.json"
+
+        init(interval:TimeInterval=2) {
+            self.interval=max(0.05,interval)
+        }
+        deinit {
+            cancelKeepalive()
+        }
+        func stop() {
+            lock.lock();defer{lock.unlock()}
+            stopped=true
+            cancelKeepalive()
+            if let folder {publish(folder,online:false)}
+            folder=nil
+        }
+        func refresh(_ target:URL?) {
+            lock.lock();defer{lock.unlock()}
+            guard !stopped else {return}
+            if let folder,folder != target {publish(folder,online:false)}
+            folder=target
+            if let target {
+                publish(target,online:true)
+                ensureKeepalive()
+            } else {
+                cancelKeepalive()
+            }
+        }
+        private func ensureKeepalive() {
+            if activity==nil {
+                activity=ProcessInfo.processInfo.beginActivity(
+                    options:.userInitiatedAllowingIdleSystemSleep,
+                    reason:"Neon Studio Cindy collaboration listener")
+            }
+            guard timer==nil else {return}
+            let source=DispatchSource.makeTimerSource(queue:queue)
+            let leeway=DispatchTimeInterval.milliseconds(min(200,max(10,Int(interval*100))))
+            source.schedule(deadline:.now()+interval,repeating:interval,leeway:leeway)
+            source.setEventHandler { [weak self] in self?.beat() }
+            timer=source
+            source.resume()
+        }
+        private func cancelKeepalive() {
+            timer?.cancel()
+            timer=nil
+            if let token=activity {
+                ProcessInfo.processInfo.endActivity(token)
+                activity=nil
+            }
+        }
+        private func beat() {
+            lock.lock();defer{lock.unlock()}
+            guard !stopped,let folder else {return}
+            publish(folder,online:true)
+        }
+        private func publish(_ target:URL,online:Bool) {
+            let dir=open(target.path,O_RDONLY|O_DIRECTORY|O_NOFOLLOW_ANY|O_CLOEXEC)
+            guard dir>=0 else {return}
+            defer {close(dir)}
+            var info=stat()
+            guard fstat(dir,&info)==0,info.st_uid==geteuid(),info.st_mode & 0o022==0 else {return}
+            let fd=openat(dir,name,O_RDONLY|O_NOFOLLOW|O_NONBLOCK|O_CLOEXEC)
+            if fd>=0 {
+                defer {close(fd)}
+                guard fstat(fd,&info)==0,info.st_uid==geteuid(),info.st_nlink==1,
+                      info.st_mode & S_IFMT==S_IFREG,info.st_size>0,info.st_size<=256 else {return}
+                let handle=FileHandle(fileDescriptor:fd,closeOnDealloc:false)
+                guard let data=try? handle.read(upToCount:257),data.count==info.st_size,
+                      let old=try? JSONSerialization.jsonObject(with:data) as? [String:Any],
+                      old.count==3,old["version"] as? Int==1,old["at"] as? Double != nil,
+                      let previous=old["epoch"] as? String,CindyModels.key(previous) else {return}
+                if !online {
+                    if previous==epoch {unlinkat(dir,name,0)}
+                    return
+                }
+            } else if errno != ENOENT || !online {return}
+            let beat:[String:Any]=["version":1,"epoch":epoch,"at":Date().timeIntervalSince1970]
+            guard let bytes=try? JSONSerialization.data(withJSONObject:beat) else {return}
+            let tmp=".listener-"+UUID().uuidString
+            let out=openat(dir,tmp,O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW|O_CLOEXEC,0o600)
+            guard out>=0 else {return}
+            defer {close(out);unlinkat(dir,tmp,0)}
+            guard bytes.withUnsafeBytes({ Darwin.write(out,$0.baseAddress,bytes.count) })==bytes.count else {return}
+            if fd>=0 {
+                var current=stat()
+                guard fstatat(dir,name,&current,AT_SYMLINK_NOFOLLOW)==0,
+                      current.st_dev==info.st_dev,current.st_ino==info.st_ino else {return}
+                renameat(dir,tmp,dir,name)
+            } else {
+                linkat(dir,tmp,dir,name,0)
+            }
+        }
+    }
+
+    func pendingInvitation(listener:Listener) -> Bool {
+        let connection=current()
+        listener.refresh(connection?.beat.initiator==true && connection?.beat.listenerRequired==true ? connection?.folder:nil)
+        guard let c=connection,c.beat.initiator==true,
               let request=read(Stamp.self,c.folder.appendingPathComponent("outgoing.json"),limit:32768),
+              c.beat.listenerRequired != true || request.listenerEpoch==listener.epoch,
               Self.key(request.id), (request.expires ?? 0)>Date().timeIntervalSince1970 else {return false}
         return read(Stamp.self,c.folder.appendingPathComponent("incoming.json"),limit:65536)?.id != request.id
     }
@@ -111,7 +220,7 @@ struct CindyModels {
         let native,partial,saved:Bool?
     }
     private struct Choice:Decodable { let key,effort:String }
-    private struct Stamp:Decodable { let id:String; let expires:Double? }
+    private struct Stamp:Decodable { let id:String; let expires:Double?; let listenerEpoch:String? }
 
     static func failure(_ code:String, native:Bool=false) -> [String:Any] {
         let errors=[

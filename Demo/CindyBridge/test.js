@@ -100,6 +100,23 @@ const current = () => writes.at(-1).sessions[0];
   send('did-turn-end',null,{turnStartedAt:2000000,endReason:'completed'});
   await flush();
   assert.equal(current().reason, '');
+  // Fast follow-up: a delayed end for the previous turn must not end this one.
+  const previousStart = current().startedAt;
+  send('did-turn-end',null,{turnStartedAt:previousStart,endReason:'interrupted'});
+  send('did-turn-start');
+  const followupStart = clock;
+  send('did-turn-end',null,{turnStartedAt:previousStart,endReason:'interrupted'});
+  await flush();
+  assert.equal(current().reason, '', 'A previous turn cannot interrupt its follow-up');
+  assert.equal(current().startedAt, followupStart);
+  // Discarded events must not mutate the status published on the next heartbeat.
+  send('did-turn-end',null,{turnStartedAt:clock,endReason:'unknown'});
+  timer();
+  await flush();
+  assert.equal(current().startedAt, followupStart);
+  send('did-turn-end',null,{turnStartedAt:followupStart,endReason:'completed'});
+  await flush();
+  assert.equal(current().reason, 'completed');
   assert(!/excluded|opaque/.test(JSON.stringify(writes)));
   console.log('PASS Cindy event pairing, overlap, dropped events, plan review, heartbeat, write ordering, no payload');
   await require('./test_initiator.js')();

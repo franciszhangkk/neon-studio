@@ -1,10 +1,7 @@
 """Opt a single trusted project into meeting tools. Leave other settings intact."""
 import argparse
-import fcntl
 import json
-import os
 from pathlib import Path
-import re
 import sys
 
 
@@ -19,23 +16,10 @@ def settings(project):
 
 
 def enable(project):
-    project = project.resolve(strict=True)
-    folder = project/'.codex'
-    if not project.is_dir() or folder.is_symlink() or project in (Path.home(),Path('/')):
-        raise ValueError('请指定单独的项目目录。')
-    folder.mkdir(mode=0o700,exist_ok=True)
-    path = folder/'config.toml'
-    content = settings(project)
-    fd = os.open(path,os.O_RDWR | os.O_APPEND | os.O_NOFOLLOW | os.O_CREAT,0o600)
-    with os.fdopen(fd,'a+',encoding='utf-8') as file:
-        fcntl.flock(file,fcntl.LOCK_EX)
-        file.seek(0)
-        old = file.read()
-        if content in old:
-            return
-        if 'neon_studio' in old or re.search(r'^\s*mcp_servers\s*=',old,re.M):
-            raise ValueError('项目已有同名或内联配置，未更改。')
-        file.write(('\n' if old else '') + content)
+    # Never append a permanent, untracked MCP entry from the legacy CLI.
+    sys.path.insert(0,str(Path(__file__).resolve().parent))
+    import setup_project
+    setup_project.configure('session-install',project)
 
 
 if __name__=='__main__':

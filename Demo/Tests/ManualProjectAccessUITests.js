@@ -63,6 +63,26 @@ async function grantAndRevokePreserveDraft(){
  assert.equal(f.button('handoffRevokeManual',project).disabled,true);
 }
 
+async function pickupRequiresAnExplicitAction(){
+ for(const recipient of ['receiver','new:codex']){
+   const f=fixture({project}),ticket='a'.repeat(32);
+   const slip={hidden:true,replaceChildren(){this.innerHTML=''}},lookup=f.context.$;
+   f.context.$=key=>key==='#handoffSlip'?slip:lookup(key);
+   await f.start();
+   f.handoff.act('pickRecipient',recipient);
+   assert.match(f.html('fileHint'),/领取指令/);
+   f.handoff.act('handoffPut');
+   f.reply(f.messages('put').at(-1),{ok:true,ticket});await flush();
+   assert.equal(slip.hidden,false);
+   assert.match(slip.innerHTML,/复制领取指令/);
+   assert.equal(f.messages('ticket').length,0);
+   assert.equal(f.messages('claim').length,0);
+   f.handoff.act('handoffTicket',ticket);
+   assert.equal(f.messages('ticket')[0].ticket,ticket);
+   assert.equal(f.messages('claim').length,0);
+ }
+}
+
 async function archiveStatusAndGuards(){
  const f=fixture({project});f.live.projectAccess=[];
  f.handoff.act('filesRoom',project);await flush();
@@ -98,6 +118,6 @@ async function archiveStatusAndGuards(){
 }
 
 (async()=>{
- await grantAndRevokePreserveDraft();await archiveStatusAndGuards();
+ await grantAndRevokePreserveDraft();await archiveStatusAndGuards();await pickupRequiresAnExplicitAction();
  console.log('PASS manual project access UI · explicit native grant/revoke, preserved drafts, fresh archive status, no automatic dispatch and simulation isolation')
 })().catch(error=>{console.error(error);process.exitCode=1});

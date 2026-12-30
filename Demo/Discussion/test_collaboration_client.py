@@ -1,10 +1,12 @@
 """Real private socket transport with synthetic App peers; never a model."""
+import fcntl
 import json
 import os
 from pathlib import Path
 import socket
 import tempfile
 import threading
+import time
 import unittest
 from unittest.mock import patch
 import uuid
@@ -84,6 +86,44 @@ class ClientTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, '工作室协作服务不可用'):
             self.call()
         self.assertEqual(before, set(self.root.rglob('*')))
+
+    def test_app_liveness_uses_private_socket_and_exclusive_owner_without_rpc(self):
+        self.assertIsNone(client.active_instance())
+        self.assertEqual(list(self.runtime.iterdir()), [])
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
+            listener.bind(str(self.path))
+            self.path.chmod(0o600)
+            listener.listen(1)
+            self.assertIsNone(client.active_instance())
+            owner=self.runtime/'owner.lock'
+            owner.touch(mode=0o600)
+            self.assertIsNone(client.active_instance())
+            with owner.open('r+b') as lock:
+                fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                self.assertEqual(client.active_instance(),client._validate_path()[1])
+                listener.setblocking(False)
+                with self.assertRaises(BlockingIOError):
+                    listener.accept()
+                owner.chmod(0o644)
+                self.assertIsNone(client.active_instance())
+                owner.chmod(0o600)
+                self.assertIsNotNone(client.active_instance())
+            # An abnormal exit can leave a stale socket file.
+            self.assertIsNone(client.active_instance())
+
+    def test_silent_peer_does_not_get_the_meeting_timeout_or_any_payload(self):
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
+            listener.bind(str(self.path))
+            self.path.chmod(0o600)
+            listener.listen(1)
+            start=time.monotonic()
+            with patch.object(client,'HANDSHAKE_TIMEOUT',0.05), patch.object(client,'TIMEOUT',2), \
+                    self.assertRaisesRegex(RuntimeError, '工作室协作服务不可用'):
+                self.call()
+            self.assertLess(time.monotonic()-start,1)
+            listener.settimeout(1)
+            with listener.accept()[0] as peer:
+                self.assertEqual(peer.recv(1), b'')
 
     def test_disconnect_after_handoff_never_reconnects_or_resends(self):
         worker, _ = self.server(lambda req, res: None)

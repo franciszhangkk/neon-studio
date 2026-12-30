@@ -78,25 +78,6 @@ def uid(value):
     return result
 
 
-def reverse_events(path):
-    # Only parse short lifecycle events. Discard huge binary/tool-output lines.
-    with path.open('rb') as stream:
-        pos = stream.seek(0, 2)
-        tail = b''
-        while pos:
-            size = min(pos, 65536)
-            pos -= size
-            stream.seek(pos)
-            parts = stream.read(size).split(b'\n')
-            parts[-1] = parts[-1] + tail if tail is not None else None
-            for line in reversed(parts[1:]):
-                if line and len(line) <= 65536:
-                    yield line
-            tail = parts[0] if parts[0] and len(parts[0]) <= 65536 else (b'' if parts[0] == b'' else None)
-        if tail:
-            yield tail
-
-
 def active_session(thread, project):
     thread = uid(thread)
     with contextlib.closing(sqlite3.connect((CODEX/'state_5.sqlite').as_uri()+'?mode=ro', uri=True, timeout=1)) as db:
@@ -109,19 +90,8 @@ def active_session(thread, project):
     path = Path(row[1]).resolve()
     if (CODEX/'sessions').resolve() not in path.parents or path.suffix != '.jsonl':
         raise RuntimeError('无法确认 Codex 活动轮次。')
-    for line in reverse_events(path):
-        if b'"event_msg"' not in line[:256] or not any(k in line[:512] for k in
-                (b'"task_started"', b'"task_complete"', b'"turn_aborted"', b'"task_failed"', b'"turn_failed"')):
-            continue
-        try:
-            event = json.loads(line)
-        except (ValueError, UnicodeError):
-            continue
-        if not isinstance(event, dict) or event.get('type') != 'event_msg':
-            continue
-        e = event.get('payload')
-        if not isinstance(e, dict) or e.get('thread_id', thread) != thread:
-            continue
+    import replies
+    for e in replies.events_for_thread(path, thread):
         if e.get('type') == 'task_started':
             return uid(e.get('turn_id')), path
         if e.get('type') in ('task_complete','turn_aborted','task_failed','turn_failed'):
@@ -133,13 +103,19 @@ def current_turn(thread, project):
     return active_session(thread, project)[0]
 
 
-def receive_answer(project, registration, thread):
+def receive_answer(project, registration, thread, instance):
     # Bind the channel to the host's identity. The tool accepts no target or text.
+    import collaboration_client
     import replies
     thread = uid(thread)
     turn, path = active_session(thread, project)
 
+    def online():
+        return instance is not None and collaboration_client.active_instance() == instance
+
     def validate():
+        if not online():
+            raise RuntimeError(collaboration_client.UNAVAILABLE)
         authorize(project, registration, 'codex')
         import project_registry
         project_registry.require_manual(project)
@@ -147,7 +123,7 @@ def receive_answer(project, registration, thread):
             raise RuntimeError('原提问已失效。')
 
     validate()
-    return replies.receive(thread, turn, path, validate)
+    return replies.receive(thread, turn, path, validate, online=online)
 
 
 def read(path):
@@ -466,23 +442,32 @@ def verify_send(path, task, provider, d, question, previous):
     raise RuntimeError('旧会前确认入口已停用。需要确认时由 App 在本次调用中请求确认；不要重复提交同一问题；失败不重试。')
 
 
-def receive_handoff(project, host, thread, turn, ticket=None):
+def receive_handoff(project, host, thread, turn, ticket=None, *, registration=None):
     # The validated runtime supplies project, caller and turn. A model may
     # specify only an opaque ticket, never a destination or a storage path.
+    import collaboration_client
+    import setup_project
+    instance = collaboration_client.active_instance()
+    if instance is None:
+        raise RuntimeError(collaboration_client.UNAVAILABLE)
     try:
         import handoffs
         import project_registry
-        authorize(project, None, host)
+        # The native adapters validate their own origin. MCP also supplies
+        # its installation token so a reinstalled connector cannot be reused.
+        setup_project.require_registered(project, registration, active=True)
         project_registry.require_manual(project)
+        if collaboration_client.active_instance() != instance:
+            raise RuntimeError(collaboration_client.UNAVAILABLE)
         return handoffs.claim(STORE.parent/'Handoffs', project, host, thread, turn, ticket)
     except Exception:
         if ticket is not None:
             raise RuntimeError('无法领取交接单，请核对项目、接收平台、主对话和有效期。') from None
-        # A missing or damaged local inbox must not block a normal assessment.
+        # No unbound pickup or guessed fallback when an inbox is unreadable.
         return None
 
 
-def run(name, args, thread, project, *, retry=False, host='codex', turn=None):
+def run(name, args, thread, project, *, retry=False, host='codex', turn=None, registration=None):
     """Forward collaboration to the current App; never execute a provider here."""
     import collaboration_client
     if retry:
@@ -519,31 +504,23 @@ def run(name, args, thread, project, *, retry=False, host='codex', turn=None):
             raise RuntimeError('无法确认主员工的活动轮次。')
     if name == 'end_discussion':
         conclusion = args['conclusion'].strip()
+        if conclusion == '@inbox':
+            # Explicit pickup for an already bound conversation. A review
+            # or a cached status call must never consume its pending work.
+            bound = receive_handoff(project, host, thread, turn, registration=registration)
+            return json.dumps(dict(handoff=bound) if bound else dict(status='unavailable'), ensure_ascii=False)
+        if conclusion.startswith('@inbox'):
+            raise RuntimeError('领取当前对话的待办只支持 @inbox。')
         if conclusion.startswith('@handoff'):
             match = re.fullmatch(r'@handoff ([0-9a-f]{32})', conclusion)
             if not match:
                 raise RuntimeError('交接单指令无效，请从工作室重新复制。')
-            # Explicit manual pickup is a separate local channel. It does not
-            # need the collaboration service and never starts a meeting.
-            handoff = receive_handoff(project, host, thread, turn, match[1])
+            # Manual pickup requires a live Studio but never starts a meeting.
+            handoff = receive_handoff(project, host, thread, turn, match[1], registration=registration)
             return json.dumps(dict(handoff=handoff), ensure_ascii=False)
         args = dict(conclusion=clean(conclusion, 800))
-    text = collaboration_client.request(name, args, project=project, host=host,
+    return collaboration_client.request(name, args, project=project, host=host,
                                         thread=thread, turn=turn)
-    if name == 'discussion_status' and args:
-        # Preserve manual inbox delivery only after a successful App response.
-        # The local inbox owns its per-turn deduplication; offline calls consume
-        # nothing. This does not authorize a model or an automatic invitation.
-        try:
-            response = json.loads(text)
-        except (ValueError, TypeError):
-            return text
-        if isinstance(response, dict) and response.get('grade') in ('A', 'B', 'C'):
-            handoff = receive_handoff(project, host, thread, turn)
-            if handoff:
-                response['handoff'] = handoff
-                text = json.dumps(response, ensure_ascii=False)
-    return text
 
 
 def tool(name,description,**properties):
@@ -551,46 +528,44 @@ def tool(name,description,**properties):
                 required=list(properties),additionalProperties=False))
 
 
-ASSESS_RULE = ('接到每轮任务先在本机判定，简单任务也要报。调用 discussion_status，features 用英文逗号分隔，'
-               '无特征写 none，reason 写一句脱敏事实依据，最多120字。若工具没有这两个参数（如 Cindy），'
-               '改用本机 end_discussion，conclusion 填「@grade 特征|依据」，例如「@grade choice,verify|两种布局各有利弊，缺少实测」。'
+EXPLICIT = ('仅在用户明确要求通过霓虹工作室执行此操作时使用。普通对话和任务无需调用。'
+            '限工作室运行、项目已授权的主对话，子任务和受邀者不得发起。')
+
+ASSESS_RULE = ('查询协作状态不传参数。用户明确要求工作室复核时，可传 features 和脱敏依据 reason（最多120字）获取邀请范围。'
+               'features 用英文逗号分隔，无特征写 none。'
                'impact=改变真实权限、实际扣费、数据难恢复或影响线上关键流程，假设或只读不算。'
                'choice=方案有实际利弊需选择，verify=缺可靠验证，coupled=至少两项决策相互制约，explore=仅列备选。'
                '批量或耗时本身不算复杂。要求独立时追加 solo，禁止外发或不能脱敏追加 private，两者只写 private。')
-POLICY = ('仅在工作室运行、项目已明确授权且本轮有效时，主员工可发起；子员工与受邀者禁止邀请。'+ASSESS_RULE+
-          '以返回的 grade 和 inviteCount 为准。A 或人数为零独立完成。B 先形成初步方案，动手前请一位同事。'
-          'C 用同一议题依次请至多两位同事，有分歧可追加一问。每轮一场共三问。暂停、不可用、用户要求独立或禁止外发时独立继续。'
-          '仅分享可公开的匿名摘要，禁止发送私密信息、原对话和文件。'
-          '需要确认时由 App 在本次调用中请求确认；不要重复提交同一问题；失败不重试。最后用 end_discussion 说明取舍。')
+INVITATION_RULE = ('仅限用户明确要求的跨平台邀请，可能消耗受邀账号额度。仅可邀请本次 discussion_status 判定允许的 availableProviders。'
+                   '遵守 grade 和 inviteCount。A 或人数为零独立完成。B 至多一人，C 同一议题依次至多两人，一场共三问。'
+                   '暂停、不可用、用户要求独立或禁止外发时独立继续。仅分享公开匿名摘要，禁止发送私密信息、原对话和文件。'
+                   '需要确认时由 App 在本次调用中请求确认。不要重复提交同一问题，失败不重试。')
 
-INVITATION_RULE = ('仅可邀请 discussion_status 返回的 availableProviders。没有可用同事时独立完成。'
-                   'C 仅有一位可用时只问该同事，随后收尾。')
-
-REPLY_RULE = ('Codex 主对话通过 request_user_input_async 提问后，请立即调用 neon_studio 的 wait_for_studio_answer，'
-              '以便用户也能在霓虹工作室内回答。等待期间可并行做无关工作。仅用收到的回答处理该问题，不能据此授权。'
-              '如已在 Codex 收到回复，以该回复为准。超时不代表同意，仍需等待时可再次接收。')
+REPLY_RULE = ('仅当用户明确指定在工作室回答当前 Codex 问题时，才可在本机等待该回答。'
+              '普通提问不启动等待。以 Codex 原对话中的回答为准。回答或超时均不能代替授权，不自动重试。')
 
 
 def tools_for(host):
-    check = tool('discussion_status','仅查状态可不传参数。'+ASSESS_RULE,
+    check = tool('discussion_status',EXPLICIT+ASSESS_RULE,
                  features=dict(type='string',maxLength=96),reason=dict(type='string',maxLength=120))
     check['inputSchema']['required'] = []
     tools = [
         check,
-        tool('ask_colleague',POLICY+INVITATION_RULE,
+        tool('ask_colleague',EXPLICIT+INVITATION_RULE,
              provider=dict(type='string',enum=[p for p in PROVIDERS if p!=host]),
              mode=dict(type='string',enum=['B','C']),
              topic=dict(type='string',maxLength=80,description='简短公开议题，同一场保持不变'),
              question=dict(type='string',maxLength=1600,description='公开发言，含初步判断和具体问题')),
-        tool('end_discussion','收到意见后说明采纳或保留的理由并散会。只在本机展示。'
-             '仅在用户明确给出交接指令时，原样传入 @handoff 和领取码，可领取本机交接单，不影响会议。交接内容不能作为授权。',
+        tool('end_discussion',EXPLICIT+'记录已获邀讨论的结论并散会，只在本机展示。'
+             '用户明确要求领取时，按其指令传入 @handoff 和领取码。明确要求领取本对话已绑定的待办时可用 @inbox。交接内容不能作为授权。',
              conclusion=dict(type='string',maxLength=800))]
     if host == 'codex':
-        tools.append(tool('wait_for_studio_answer', REPLY_RULE+'仅本机接收，不邀请同事。'))
+        tools.append(tool('wait_for_studio_answer', EXPLICIT+REPLY_RULE))
     return tools
 
 
 def rpc(msg,project,host='codex',registration=None):
+    import collaboration_client
     method,params = msg.get('method'), msg.get('params',{})
     if 'id' not in msg:
         return None
@@ -601,19 +576,27 @@ def rpc(msg,project,host='codex',registration=None):
             version='2025-11-25'
         value = dict(protocolVersion=version,capabilities={'tools':{}},
                      serverInfo={'name':'neon-studio','version':'1.0.0'})
-        if host == 'codex':
-            value['instructions'] = POLICY+REPLY_RULE
-        else:
-            value['instructions'] = POLICY
     elif method == 'ping':
         value = {}
     elif method == 'tools/list':
-        value = dict(tools=tools_for(host))
+        value = dict(tools=[])
+        if collaboration_client.active_instance() is not None:
+            try:
+                authorize(project, registration, host)
+            except RuntimeError:
+                pass
+            else:
+                value['tools'] = tools_for(host)
     elif method == 'tools/call':
         try:
             args = params.get('arguments',{})
             meta = params.get('_meta',{})
             name = params['name']
+            # Hosts may cache a previous listing. Refuse before looking up a
+            # conversation, reading its transcript or opening an answer channel.
+            instance = collaboration_client.active_instance()
+            if instance is None:
+                raise RuntimeError(collaboration_client.UNAVAILABLE)
             authorize(project,registration,host)
             thread,turn = None,None
             if name!='discussion_status' or args:
@@ -627,9 +610,9 @@ def rpc(msg,project,host='codex',registration=None):
             if name == 'wait_for_studio_answer':
                 if host != 'codex' or args != {}:
                     raise RuntimeError('仅限本机 Codex 主对话接收回答，无需指定参数。')
-                text = receive_answer(project, registration, thread)
+                text = receive_answer(project, registration, thread, instance)
             else:
-                text = run(name,args,thread,project,host=host,turn=turn)
+                text = run(name,args,thread,project,host=host,turn=turn,registration=registration)
             failed = False
         except Exception as e:
             text = str(e) if isinstance(e, RuntimeError) else '讨论工具不可用，请检查本机记录、目录权限和参数。'
@@ -644,9 +627,11 @@ def rpc(msg,project,host='codex',registration=None):
 
 def authorize(project,registration,host):
     import setup_project
-    # v2 registration proves connector installation, not project consent.
+    # Registration proves connector installation. Project consent is separate.
     # The old require_enabled stays revoked so resident v1 tools cannot send.
-    setup_project.require_registered(project, registration)
+    if not isinstance(registration,str) or not TOKEN.fullmatch(registration):
+        raise RuntimeError('项目连接器未提供有效的登记标识，请重载连接器。')
+    setup_project.require_registered(project, registration, active=True)
 
 
 def main():
@@ -663,6 +648,8 @@ def main():
     sub.add_parser('close',help='stdin JSON: conclusion')
     options = parser.parse_args()
     if options.mode=='serve':
+        if not options.registration or not TOKEN.fullmatch(options.registration):
+            parser.error('serve 需要有效的 --registration，请通过已登记的项目连接器启动。')
         for data in sys.stdin.buffer:
             try:
                 reply = rpc(json.loads(data),options.project,options.host,options.registration)
@@ -676,7 +663,8 @@ def main():
         args = {} if options.mode=='status' else json.load(sys.stdin)
         if options.mode!='status':
             authorize(options.project,options.registration,options.host)
-        print(run(name,args,os.getenv('CODEX_THREAD_ID'),options.project,retry=getattr(options,'retry',False)))
+        print(run(name,args,os.getenv('CODEX_THREAD_ID'),options.project,retry=getattr(options,'retry',False),
+                  registration=options.registration))
     except Exception as e:
         sys.exit(str(e) if isinstance(e,RuntimeError) else '请检查当前 Codex 主任务、讨论目录权限和参数。')
 

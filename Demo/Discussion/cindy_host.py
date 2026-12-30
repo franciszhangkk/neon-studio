@@ -2,6 +2,7 @@
 import contextlib
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import sqlite3
@@ -9,6 +10,7 @@ import sys
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import collaboration_client
 import discuss as meeting
 import setup_project
 
@@ -54,6 +56,12 @@ def current_turn(folder,session,project):
 
 
 def dispatch(folder,job):
+    if collaboration_client.active_instance() is None:
+        raise RuntimeError(collaboration_client.UNAVAILABLE)
+    if (not isinstance(job.get('listenerEpoch'),str)
+            or not meeting.TOKEN.fullmatch(job['listenerEpoch'])
+            or job['listenerEpoch']!=os.environ.get('NEON_CINDY_LISTENER')):
+        raise RuntimeError(collaboration_client.UNAVAILABLE)
     session=job.get('session')
     if not isinstance(session,str) or not re.fullmatch(r'[a-zA-Z0-9_-]{1,128}',session):
         raise RuntimeError(NO_HOST)
@@ -62,7 +70,7 @@ def dispatch(folder,job):
     if any(t['id']==session for t in meeting.read(folder/'meeting-tasks.json').get('tasks',[])):
         raise RuntimeError(NO_HOST)
     project=Path(job['project']).resolve(strict=True)
-    setup_project.require_registered(project)
+    setup_project.require_registered(project, active=True)
     turn=current_turn(folder,session,project)
     name,args=job['name'],job['args']
     if name=='ask_colleague' and args.get('mode') not in ('B','C'):
@@ -73,10 +81,14 @@ def dispatch(folder,job):
 
 
 def process():
+    if collaboration_client.active_instance() is None:
+        return
     folder,heart=meeting.cindy_connection()
     if not folder or heart.get('initiator') is not True:
         return
     job=meeting.read(folder/'outgoing.json')
+    if heart.get('listenerRequired') is True and not job.get('listenerEpoch'):
+        return
     rid,expiry=job.get('id'),job.get('expires')
     if not (isinstance(rid,str) and meeting.TOKEN.fullmatch(rid)
             and type(expiry) in (int,float) and 0<expiry-time.time()<=115):
@@ -87,6 +99,13 @@ def process():
         return
     with meeting.exclusive(store/'cindy-host.lock'):
         if meeting.read(folder/'incoming.json').get('id')==rid:
+            return
+        if heart.get('listenerRequired') is not True:
+            # Answer old resident bridges promptly without reading any turn,
+            # submitting an assessment or claiming a handoff.
+            if meeting.read(folder/'outgoing.json')==job:
+                meeting.write(folder/'incoming.json',dict(id=rid,error=True,
+                    text='请更新并重载 Cindy 的霓虹工作室插件。普通任务无需调用工作室，请独立继续。'))
             return
         ledger=store/'cindy-host-claims.json'
         claims=meeting.read(ledger)

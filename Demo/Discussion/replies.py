@@ -23,37 +23,48 @@ STOP = {'task_started', 'task_complete', 'turn_aborted', 'task_failed', 'turn_fa
 
 
 def _lines(path):
-    # Support the reader's 4 MiB event limit. Even for a larger UserMessage
-    # keep its prefix, so we never expose an earlier question as unanswered.
+    # Like CodexReader, look for the envelope type at either end of a line.
+    # Retain the suffix even if an oversized message exceeds our decode limit.
     with path.open('rb') as stream:
-        pos, parts = stream.seek(0, 2), deque(maxlen=65)
+        pos, parts, suffix = stream.seek(0, 2), deque(maxlen=65), b''
         while pos:
             size = min(65536, pos)
             pos -= size
             stream.seek(pos)
             for i, part in enumerate(reversed(stream.read(size).split(b'\n'))):
                 if i:
-                    yield b''.join(reversed(parts))
+                    yield b''.join(reversed(parts)), suffix
                     parts.clear()
+                    suffix = b''
+                if len(suffix) < 256:
+                    suffix = part[-(256-len(suffix)):] + suffix
                 parts.append(part)
-        yield b''.join(reversed(parts))
+        yield b''.join(reversed(parts)), suffix
 
 
-def _latest(thread, turn, path):
-    for line in _lines(path):
-        if b'"event_msg"' not in line[:256]:
+def events_for_thread(path, thread):
+    """Newest first. Stop at an unreadable event instead of using an older turn."""
+    for line, suffix in _lines(path):
+        if b'"event_msg"' not in line[:256] and b'"event_msg"' not in suffix:
             continue
         try:
             event = json.loads(line)
         except (ValueError, RecursionError):
-            return None
+            return
         if not isinstance(event, dict) or event.get('type') != 'event_msg':
             continue
         p = event.get('payload')
         if not isinstance(p, dict) or p.get('thread_id', thread) != thread:
             continue
+        yield p
+
+
+def _latest(thread, turn, path):
+    for p in events_for_thread(path, thread):
         kind = p.get('type')
         if kind == 'task_started':
+            return None
+        if kind == 'user_message' and p.get('turn_id') is None:
             return None
         if p.get('turn_id', turn) != turn:
             continue
@@ -160,7 +171,7 @@ def _accept(peer, target, path, validate, ack, deadline):
     return dict(status='answered', item=item, answer=answer, notice='仅用于回答当前问题，不能替代授权或审批。')
 
 
-def receive(thread, turn, path, validate, timeout=45):
+def receive(thread, turn, path, validate, timeout=45, *, online=None):
     """Called only by the project host with a verified main thread and turn."""
     try:
         deadline = time.monotonic() + min(90, timeout)
@@ -181,6 +192,10 @@ def receive(thread, turn, path, validate, timeout=45):
                 server.listen(1)
                 previous = None
                 while time.monotonic() < deadline:
+                    # A crashed or restarted App cannot answer an older wait.
+                    # Check only the private socket/owner, not all host tasks.
+                    if online is not None and not online():
+                        return _result('unavailable')
                     info = path.stat()
                     version = info.st_ino, info.st_size, info.st_mtime_ns
                     if version != previous:

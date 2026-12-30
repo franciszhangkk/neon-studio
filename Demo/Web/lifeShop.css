@@ -42,11 +42,37 @@
 .lifePanel[data-tab=cats] section{padding-left:6px}
 .lifePanel[data-tab=cats] .lifeBtns{gap:4px}
 .lifePanel[data-tab=cats] .lifeBtns button{padding:5px 7px;font-size:12px}
-.lifePanel[data-tab=music] .lifeTiles{grid-template-columns:1fr}
-.record{margin:10px 3px 10px 5px;flex:none;width:62px;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:repeating-radial-gradient(transparent 0px 2px,#0006 3px),conic-gradient(#192338,#7487a8,#161934,#3a2850,#596082,#192338);border:2px solid #495978;box-shadow:0 3px 6px #0006}
+.lifePanel[data-tab=music] .lifeTiles{grid-template-columns:1fr;gap:14px}
+.musicAlbum{display:flex;flex-direction:column;gap:10px}
+.musicAlbumHead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:10px 14px;border-radius:12px;background:linear-gradient(120deg,#122944cc,#0d1d34cc);border:1px solid #35577999}
+.musicAlbumHead strong{display:block;font-size:14px;color:#f2f8ff}
+.musicAlbumHead small{display:block;font-size:12px;color:#9ebad4;margin-top:2px}
+.musicAlbum.locked .musicAlbumHead{border-style:dashed;border-color:#7d6b4d99;background:linear-gradient(120deg,#182133cc,#0e1626cc)}
+.musicAlbum.unlockedBonus .musicAlbumHead{border-color:#44b8a699;background:linear-gradient(120deg,#13333dcc,#0f2035cc)}
+.albumPill{flex:none;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;background:#1a3653;color:#a9d8ff;border:1px solid #3b638a;white-space:nowrap}
+.albumPill.done{background:#164a49;color:#89ffea;border-color:#44b8a6}
+.albumPill.lock{background:#342a22;color:#ffde93;border-color:#7c6340}
+.musicTrackList{display:flex;flex-direction:column;gap:10px}
+.trackNo{display:inline-block;margin-right:7px;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;color:#7deee0;background:#163946;padding:1px 6px;border-radius:6px;vertical-align:1px}
+.albumLockedTag{font-size:12px;color:#e0c997;padding:5px 10px;border-radius:8px;background:#2a2531;border:1px solid #594b3b;white-space:nowrap}
+.lifeTiles article.trackLocked{border-color:#2d3d56;background:#0a142688}
+.lifeTiles article.trackLocked .record{opacity:.82}
+.musicAlbum.comingSoon{padding:12px 14px;border-radius:13px;border:1px dashed #6b7d9966;background:#0a152688}
+.musicAlbum.comingSoon .musicAlbumHead{padding:0;border:none;background:none}
+.musicAlbum.comingSoon.ready{border-style:solid;border-color:#42b5a288;background:linear-gradient(135deg,#12353d99,#0d1d33aa)}
+.albumBar{flex:1 0 100%;height:6px;border-radius:999px;background:#1a2b43;overflow:hidden;margin-top:2px}
+.albumBar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#52d8c7,#ffda81);transition:width .25s ease}
+.record{margin:10px 3px 10px 5px;flex:none;width:58px;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:repeating-radial-gradient(transparent 0px 2px,#0006 3px),conic-gradient(#192338,#7487a8,#161934,#3a2850,#596082,#192338);border:2px solid #495978;box-shadow:0 3px 6px #0006}
 .record i{display:block;width:42%;height:42%;border-radius:50%;background:radial-gradient(circle,#15233b 0 13%,transparent 15%),linear-gradient(120deg,#dc7b68,#ffe4ab)}
 .record.piano i{filter:hue-rotate(142deg)}
 .record.drift i{filter:hue-rotate(259deg)}
+.record.cafe i{background:radial-gradient(circle,#1c1410 0 13%,transparent 15%),linear-gradient(120deg,#b56d3b,#f2d2a0)}
+.record.neon i{background:radial-gradient(circle,#161533 0 13%,transparent 15%),linear-gradient(120deg,#52f0d9,#c07bff)}
+.record.rainy i{background:radial-gradient(circle,#112034 0 13%,transparent 15%),linear-gradient(120deg,#6aa9d9,#d4edff)}
+.record.harbor i{background:radial-gradient(circle,#10292d 0 13%,transparent 15%),linear-gradient(120deg,#49d6c6,#ffe6a3)}
+.record.arcade i{background:radial-gradient(circle,#261327 0 13%,transparent 15%),linear-gradient(120deg,#ff7396,#ffd97d)}
+.record.onsen i{background:radial-gradient(circle,#18241d 0 13%,transparent 15%),linear-gradient(120deg,#88d9a6,#f5d89e)}
+.record.dawn i{background:radial-gradient(circle,#2d1c16 0 13%,transparent 15%),linear-gradient(120deg,#ff9c78,#fff2b2)}
 .playing .record{animation:studioRecord 5s linear infinite}
 .playing .lifeBtns [data-do=lifeListen]{background:#8bead8;color:#0b3542}
 @keyframes studioRecord{to{transform:rotate(360deg)}}

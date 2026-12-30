@@ -1,12 +1,40 @@
 import Foundation
 
 @main struct ReplyTests {
+    // The regular test supplies a receipt. The isolated --roundtrip fixture
+    // supplies a real one-shot listener. Never connect to check readiness.
+    private static func checkReplyDirectory(root:URL, row:WorkRow, listening:Bool) throws {
+        let fm = FileManager.default
+        let target = StudioReplies.Target(row,directory:root)!
+        precondition(target.received == !listening && target.listening == listening)
+        let alias = root.deletingLastPathComponent().appendingPathComponent(UUID().uuidString)
+        try fm.createSymbolicLink(at:alias,withDestinationURL:root)
+        defer { try? fm.removeItem(at:alias) }
+        let linked = StudioReplies.Target(row,directory:alias)!
+        precondition(!linked.received && !linked.listening)
+        if !listening {
+            for mode in [0o750,0o500] {
+                try fm.setAttributes([.posixPermissions:mode],ofItemAtPath:root.path)
+                precondition(!target.received && !target.listening)
+            }
+            try fm.setAttributes([.posixPermissions:0o700],ofItemAtPath:root.path)
+            precondition(target.received)
+            let other = StudioReplies.Target(row.merging(["questionID":"other"]){_,v in v},directory:root)!
+            try fm.createSymbolicLink(at:other.receipt,withDestinationURL:target.receipt)
+            precondition(!other.received)
+        }
+    }
+
     static func main() throws {
         let local = CommandLine.arguments.contains("--roundtrip")
         let home = local ? URL(fileURLWithPath:ProcessInfo.processInfo.environment["HOME"]!) :
-            FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            URL(fileURLWithPath:"/private/tmp").appendingPathComponent(UUID().uuidString)
         let root = home.appendingPathComponent("Library/Application Support/NeonStudio/Replies")
-        if !local { try FileManager.default.createDirectory(at:root,withIntermediateDirectories:true) }
+        if !local {
+            // Keep all components canonical and the reply directory private.
+            try FileManager.default.createDirectory(at:home,withIntermediateDirectories:false,attributes:[.posixPermissions:0o700])
+            try FileManager.default.createDirectory(at:root,withIntermediateDirectories:true,attributes:[.posixPermissions:0o700])
+        }
         defer { if !local { try? FileManager.default.removeItem(at:home) } }
         let folder=home.appendingPathComponent("example").path
         let project:WorkRow = ["active":true,"studio":StudioFloor.folderID(folder)]
@@ -38,9 +66,24 @@ import Foundation
         var unauthorized=""
         channel.send([manual],key:key,at:stamp,id:ref,answer:"test",script:nil){unauthorized=$0}
         precondition(unauthorized=="stale")
-        let current=projectRow()
-        let hash=current["replyID"] as! String
-        precondition(hash.count==32 && current["questionID"] == nil)
+        var current=projectRow()
+        if local {
+            let deadline=Date().addingTimeInterval(5)
+            while current["replyID"]==nil && Date()<deadline {
+                Thread.sleep(forTimeInterval:0.05)
+                current=projectRow()
+            }
+            precondition(current["replyID"] as? String==ref && current["replyState"] as? String=="ready")
+        } else {
+            precondition(current["replyID"]==nil && current["replyState"] as? String=="offline")
+            let stale=projectRow(["replyID":ref,"replyState":"ready"])
+            precondition(stale["replyID"]==nil && stale["replyState"] as? String=="offline")
+            var offline=""
+            channel.send([current],key:key,at:stamp,id:ref,answer:"offline",script:home){offline=$0}
+            precondition(offline=="failed" && channel.decorate(current)["replyState"] as? String=="offline")
+        }
+        let hash=current["questionRef"] as! String
+        precondition(hash==ref && hash.count==32 && current["questionID"] == nil)
         for (at,ref) in [(stamp+1,hash),(stamp,"bad")] {
             var result=""
             channel.send([current],key:key,at:at,id:ref,answer:"test",script:nil){ result=$0 }
@@ -51,6 +94,7 @@ import Foundation
         precondition(empty=="failed")
         let ack=root.appendingPathComponent(hash+".ack")
         if local {
+            try checkReplyDirectory(root:root,row:row,listening:true)
             let script=URL(fileURLWithPath:CommandLine.arguments.last!)
             var results=[String]()
             for _ in 0..<2 {
@@ -61,15 +105,15 @@ import Foundation
             while results.isEmpty && Date()<end { RunLoop.current.run(until:Date(timeIntervalSinceNow:0.05)) }
             precondition(results==["sent"],"Unexpected status \(results)")
         } else {
-            precondition(current["replyState"] as? String=="connecting")
             try Data().write(to:ack)
+            try checkReplyDirectory(root:root,row:row,listening:false)
         }
         let restarted=StudioReplies(directory:root).update([row],projects:[project])[0]
         precondition(restarted["state"] as? String=="working" && restarted["replyID"]==nil && restarted["waitingKind"]==nil && restarted["questionRef"]==nil)
         row["questionID"]="q-第二题"
         let next=projectRow()
         precondition(channel.question([next],key:key,at:stamp,ref:ref)==nil)
-        precondition(next["replyID"] as? String != hash && next["state"] as? String=="waiting")
+        precondition(next["questionRef"] as? String != hash && next["replyID"]==nil && next["state"] as? String=="waiting")
         print("PASS reply routing, hand dismissal, isolation and restart")
     }
 }

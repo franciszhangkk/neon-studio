@@ -43,6 +43,7 @@ class HandoffTests(unittest.TestCase):
                            CINDY=self.home/'owners', CODEX=self.home/'.codex'),
             patch.object(setup_project, 'ROOT', self.home/'registration'),
             patch.object(project_registry, 'ROOT', self.home/'Projects'),
+            patch.object(collaboration_client, 'active_instance', return_value=(1, 2)),
             patch.object(collaboration_client, 'request', return_value=json.dumps(dict(grade='A',inviteCount=0))),
             patch.object(discuss, 'status', side_effect=lambda host: dict(
                 availableProviders=[], allowedProviders=[], paused=False)),
@@ -55,7 +56,7 @@ class HandoffTests(unittest.TestCase):
             self.addCleanup(stub.stop)
         setup_project.ROOT.mkdir()
         manifest = setup_project.manifest(setup_project.project_id(self.project))
-        discuss.write(manifest, dict(connectorVersion=2,installed=True,enabled=False, project=str(self.project), registration='cccccccccccccccccccccccccccccccc'))
+        discuss.write(manifest, dict(connectorVersion=setup_project.CONNECTOR_VERSION,installed=True,enabled=False, project=str(self.project), registration='cccccccccccccccccccccccccccccccc'))
         project_registry.configure(self.project,manual_allowed=True,expected_revision=0)
         self.file = discuss.CODEX/'sessions'/'test.jsonl'
         self.file.parent.mkdir(parents=True)
@@ -100,6 +101,10 @@ class HandoffTests(unittest.TestCase):
         value = discuss.run('end_discussion', dict(conclusion='@handoff '+ticket),
                             self.thread, self.project)
         return json.loads(value)['handoff']
+
+    def pickup(self):
+        return json.loads(discuss.run('end_discussion',dict(conclusion='@inbox'),
+                                      self.thread,self.project))
 
     def grade(self):
         return json.loads(discuss.run('discussion_status',dict(features='none',reason='本机测试'),
@@ -181,7 +186,7 @@ class HandoffTests(unittest.TestCase):
         older = self.put()
         requested = self.put(text='本次指定的交接')
         another = self.put(text='留给下一轮')
-        answer = self.grade()['handoff']
+        answer = self.pickup()['handoff']
         self.assertEqual(answer['ref'],older[-8:])
         self.assertEqual(self.manual(requested)['text'],'本次指定的交接')
         for ticket in (older,requested,uuid.uuid4().hex):
@@ -189,7 +194,44 @@ class HandoffTests(unittest.TestCase):
                 self.manual(ticket)
         self.assertEqual(self.items()[another]['state'],'pending')
         self.start()
-        self.assertEqual(self.grade()['handoff']['ref'],another[-8:])
+        self.assertEqual(self.pickup()['handoff']['ref'],another[-8:])
+
+    def test_parked_or_cached_clients_cannot_pick_up_after_studio_exits(self):
+        record=setup_project.manifest(setup_project.project_id(self.project))
+        discuss.write(record,dict(discuss.read(record),parkedConnector={'existing':{}}))
+        codex=self.put()
+        deepseek=self.put(source='deepseek',target='deepseek:host')
+        with patch.object(collaboration_client,'active_instance',return_value=None), \
+                patch.object(handoffs,'claim') as claim:
+            for command in ('@inbox','@handoff '+codex):
+                with self.assertRaises(RuntimeError):
+                    discuss.run('end_discussion',dict(conclusion=command),self.thread,self.project)
+            for command in ('@inbox','@handoff '+deepseek):
+                with self.assertRaises(RuntimeError):
+                    deepseek_host.handle(dict(tool='end_discussion',args=dict(conclusion=command),
+                                              project=str(self.project),id='host',turn='1'))
+            claim.assert_not_called()
+        self.assertTrue(all(entry['state']=='pending' for entry in self.items().values()))
+        for extra in (dict(parkedConnector={}),dict(connectorError='edited')):
+            current=discuss.read(record)
+            current.pop('parkedConnector',None)
+            discuss.write(record,dict(current,**extra))
+            with self.assertRaises(RuntimeError):
+                deepseek_host.handle(dict(tool='end_discussion',args=dict(conclusion='@inbox'),
+                                          project=str(self.project),id='host',turn='1'))
+            with self.assertRaises(RuntimeError):
+                self.manual(codex)
+            self.assertNotIn('handoff',self.pickup())
+            self.assertTrue(all(entry['state']=='pending' for entry in self.items().values()))
+
+    def test_inbox_commands_never_reach_the_meeting_channel_or_a_new_app(self):
+        ticket=self.put()
+        with patch.object(collaboration_client,'active_instance',side_effect=[(1,2),(1,3)]):
+            self.assertNotIn('handoff',self.pickup())
+        with self.assertRaises(RuntimeError):
+            discuss.run('end_discussion',dict(conclusion='@inbox extra'),self.thread,self.project)
+        collaboration_client.request.assert_not_called()
+        self.assertEqual(self.items()[ticket]['state'],'pending')
 
     def test_system_alias_is_accepted_only_for_the_same_directory(self):
         if sys.platform != 'darwin' or self.project.parts[1] != 'private':
@@ -209,6 +251,8 @@ class HandoffTests(unittest.TestCase):
              patch.object(handoffs.time,'monotonic',side_effect=[1,2]):
             lock.flock.side_effect = BlockingIOError
             self.assertNotIn('handoff',self.grade())
+            lock.flock.assert_not_called()
+            self.assertNotIn('handoff',self.pickup())
             lock.flock.assert_called_once()
         with patch.object(os,'replace',side_effect=OSError):
             with self.assertRaises(RuntimeError):
@@ -217,21 +261,24 @@ class HandoffTests(unittest.TestCase):
         self.assertEqual(self.items()[ticket]['state'],'pending')
         self.assertEqual(self.manual(ticket)['text'],self.text)
 
-    def test_only_first_valid_assessment_per_turn_picks_up_one_bound_item(self):
+    def test_only_explicit_pickup_consumes_one_bound_item_per_turn(self):
         ticket = self.put()
         self.assertNotIn('handoff',json.loads(discuss.run('discussion_status',{},None,self.project)))
         with self.assertRaises(RuntimeError):
             discuss.run('discussion_status',dict(features='bad',reason='无效'),self.thread,self.project)
         self.assertEqual(self.items()[ticket]['state'],'pending')
-        first = self.grade()
+        self.assertNotIn('handoff',self.grade())
+        self.assertNotIn('handoff',json.loads(discuss.run('end_discussion',
+            dict(conclusion='@grade choice|用户要求复核'),self.thread,self.project)))
+        self.assertEqual(self.items()[ticket]['state'],'pending')
+        first = self.pickup()
         self.assertEqual(first['handoff']['text'],self.text)
-        self.assertEqual(first['grade'],'A')
         self.assertEqual(self.items()[ticket]['state'],'claimed')
         other = self.put(text='第二份')
-        self.assertNotIn('handoff', self.grade())
+        self.assertNotIn('handoff', self.pickup())
         self.assertEqual(self.items()[other]['state'],'pending')
         self.start()
-        self.assertEqual(self.grade()['handoff']['text'],'第二份')
+        self.assertEqual(self.pickup()['handoff']['text'],'第二份')
         self.assertFalse(any('待交接' in p.read_text() for p in discuss.STORE.rglob('*.json')))
 
     def test_only_active_primary_codex_in_the_enabled_project(self):
@@ -254,7 +301,7 @@ class HandoffTests(unittest.TestCase):
 
     def test_new_manual_revocation_blocks_all_receivers_with_legacy_grant_intact(self):
         project_registry.configure(self.project, manual_allowed=False, expected_revision=1)
-        setup_project.require_registered(self.project, 'cccccccccccccccccccccccccccccccc')
+        setup_project.require_registered(self.project, 'cccccccccccccccccccccccccccccccc',active=False)
         for host, source, thread in (('codex', 'codex', self.thread),
                                      ('gemini', 'antigravity', self.thread),
                                      ('cindy', 'cindy', 'host'),
@@ -281,13 +328,13 @@ class HandoffTests(unittest.TestCase):
         self.assertEqual(self.items()[ticket]['state'], 'pending')
 
     def test_adapters_and_cross_platform_namespaces(self):
-        args = dict(features='none',reason='正常判定')
+        args = dict(conclusion='@inbox')
         # The same UUID in another provider must not take the Codex delivery.
         codex = self.put()
         gemini = self.put(source='antigravity',target='antigravity:'+self.thread)
         def rpc(meta):
             return discuss.rpc(dict(id=1,method='tools/call',params=dict(
-                name='discussion_status',arguments=args,_meta=meta)),
+                name='end_discussion',arguments=args,_meta=meta)),
                 self.project,host='gemini',registration='cccccccccccccccccccccccccccccccc')['result']
         meta = {antigravity_host.PREFIX+'conversation_id':self.thread}
         with patch.object(antigravity_host, '_active_turn', return_value='3'):
@@ -297,16 +344,19 @@ class HandoffTests(unittest.TestCase):
         self.assertEqual(self.items()[gemini]['state'],'claimed')
         self.assertEqual(self.items()[codex]['state'],'pending')
         self.put(source='deepseek',target='deepseek:host')
-        reply = deepseek_host.handle(dict(project=str(self.project),tool='discussion_status',
+        cached = deepseek_host.handle(dict(project=str(self.project),tool='discussion_status',
+                                          args=dict(features='none',reason='旧会话'),id='host',turn='1'))
+        self.assertNotIn('handoff',cached)
+        reply = deepseek_host.handle(dict(project=str(self.project),tool='end_discussion',
                                           args=args,id='host',turn='1'))
-        self.assertEqual(reply['handoff']['text'],self.text)
+        self.assertEqual(json.loads(reply)['handoff']['text'],self.text)
         self.put(source='cindy',target='cindy:host')
         folder = self.home/'cindy'
         folder.mkdir()
-        job = dict(kind='chat',session='host',project=str(self.project),name='end_discussion',
-                   args=dict(conclusion='@grade none|无特征'),expires=handoffs.time.time()+30)
+        job = dict(kind='chat',session='host',project=str(self.project),name='end_discussion',listenerEpoch='d'*32,
+                   args=args,expires=handoffs.time.time()+30)
         discuss.write(folder/'outgoing.json',job)
-        with patch.object(cindy_host,'current_turn',return_value='t'):
+        with patch.object(cindy_host,'current_turn',return_value='t'),patch.dict(os.environ,NEON_CINDY_LISTENER='d'*32):
             with self.assertRaises(RuntimeError):
                 cindy_host.dispatch(folder,dict(job,kind='worker'))
             self.assertEqual(json.loads(cindy_host.dispatch(folder,job))['handoff']['text'],self.text)

@@ -38,7 +38,6 @@ final class StudioLocalSocket {
                   flock(owner,LOCK_EX|LOCK_NB)==0,lstat(ownerPath,&ownerPathInfo)==0,
                   ownerPathInfo.st_dev==ownerInfo.st_dev,ownerPathInfo.st_ino==ownerInfo.st_ino else {throw CocoaError(.fileLocking)}
             path=directory.appendingPathComponent("runtime.sock").path
-            guard path.utf8.count<104 else {throw CocoaError(.fileWriteInvalidFileName)}
             var stale=stat()
             if lstat(path,&stale)==0 {
                 guard stale.st_mode & S_IFMT==S_IFSOCK,stale.st_uid==getuid(),stale.st_nlink==1,
@@ -48,14 +47,7 @@ final class StudioLocalSocket {
             }
             listener=socket(AF_UNIX,SOCK_STREAM,0)
             guard listener>=0,fcntl(listener,F_SETFD,FD_CLOEXEC)==0 else {throw CocoaError(.fileWriteUnknown)}
-            var address=sockaddr_un();address.sun_family=sa_family_t(AF_UNIX)
-            withUnsafeMutableBytes(of:&address.sun_path){buffer in
-                buffer.copyBytes(from:Array(path.utf8)+[0])
-            }
-            let rc=withUnsafePointer(to:&address){ptr in ptr.withMemoryRebound(to:sockaddr.self,capacity:1){
-                Darwin.bind(listener,$0,socklen_t(MemoryLayout<sockaddr_un>.size))
-            }}
-            guard rc==0 else {throw CocoaError(.fileWriteUnknown)}
+            guard bindListener(directory:directory,identity:directoryInfo) else {throw CocoaError(.fileWriteUnknown)}
             var bound=stat()
             guard lstat(path,&bound)==0,bound.st_mode & S_IFMT==S_IFSOCK,bound.st_uid==getuid(),bound.st_nlink==1 else {throw CocoaError(.fileReadNoPermission)}
             socketIdentity=(bound.st_dev,bound.st_ino)
@@ -72,6 +64,33 @@ final class StudioLocalSocket {
             if owner>=0 {Darwin.close(owner);owner = -1}
             return false
         }
+    }
+    private func bindListener(directory:URL,identity:stat) -> Bool {
+        func bindAt(_ name:String) -> Bool {
+            var address=sockaddr_un();address.sun_family=sa_family_t(AF_UNIX)
+            guard name.utf8.count<MemoryLayout.size(ofValue:address.sun_path) else {return false}
+            withUnsafeMutableBytes(of:&address.sun_path){$0.copyBytes(from:Array(name.utf8)+[0])}
+            return withUnsafePointer(to:&address){ptr in ptr.withMemoryRebound(to:sockaddr.self,capacity:1){
+                Darwin.bind(listener,$0,socklen_t(MemoryLayout<sockaddr_un>.size))==0
+            }}
+        }
+        if path.utf8.count<MemoryLayout.size(ofValue:sockaddr_un().sun_path) {return bindAt(path)}
+        // Darwin limits sun_path in bytes. A temporary private alias lets
+        // bind create the socket in the verified home directory, including
+        // on another volume, without changing the multithreaded GUI's cwd.
+        var template=Array("/private/tmp/.neon-bind.XXXXXX".utf8CString)
+        guard mkdtemp(&template) != nil else {return false}
+        let temporary=String(cString:template)
+        defer {rmdir(temporary)}
+        var info=stat()
+        guard lstat(temporary,&info)==0,info.st_mode & S_IFMT==S_IFDIR,
+              info.st_uid==geteuid(),info.st_mode & 0o7777==0o700 else {return false}
+        let alias=temporary+"/d"
+        guard symlink(directory.path,alias)==0 else {return false}
+        defer {unlink(alias)}
+        guard fstatat(AT_FDCWD,alias,&info,0)==0,info.st_dev==identity.st_dev,
+              info.st_ino==identity.st_ino else {return false}
+        return bindAt(alias+"/runtime.sock")
     }
     private func acceptLoop(_ fd:Int32,epoch:String) {
         while true {

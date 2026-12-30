@@ -72,6 +72,29 @@ extension StudioLanguage {
         return result
     }
 
+    static func collaborationPresentation(_ source: [String:Any]) -> [String:Any] {
+        guard english else { return source }
+        var result = presentation(source, fields:["runtimeMessage","message"])
+        guard let projects = source["projects"] as? [[String:Any]] else { return result }
+        result["projects"] = projects.map { project -> [String:Any] in
+            guard let text = project["migrationError"] as? String, !text.isEmpty else { return project }
+            // The registry joins up to three complete warnings with a space.
+            // Translate only a sequence of known messages, never arbitrary text.
+            let parts = text.components(separatedBy:"。 ")
+            guard parts.count <= 3 else { return project }
+            var translations: [String] = []
+            for (index, part) in parts.enumerated() {
+                let message = index == parts.count - 1 ? part : part + "。"
+                guard let translated = notices[message] else { return project }
+                translations.append(translated)
+            }
+            var localized = project
+            localized["migrationError"] = translations.joined(separator:" ")
+            return localized
+        }
+        return result
+    }
+
     static func usagePresentation(_ report: [String:Any]) -> [String:Any] {
         guard english, let platforms = report["platforms"] as? [String:[String:Any]] else { return report }
         var result = report
@@ -201,6 +224,38 @@ extension StudioLanguage {
         "未能运行协作服务，请检查本机 Python 3 和项目目录权限。": "Could not start collaboration. Check Python 3 and project folder permissions.",
         "缺少会议服务，请更新工作室。": "Meeting service missing. Update Neon Studio.",
         "项目设置无效。": "Invalid project settings.",
+        "连接器配置已更改或项目不可访问。已保留无法核对的内容，请检查项目设置并重载原应用。": "The connector settings changed or the project is unavailable. Unverified content is unchanged. Check the project settings and reload the original app.",
+        "未能安全清理旧 AGENTS 协作规则，已保留有冲突的文件。请检查项目访问权限或自定义内容，工作室将在下次启动时重试。": "Could not safely remove old AGENTS rules. Conflicting files are unchanged. Check project permissions or custom edits. Neon Studio will try again on its next launch.",
+        "旧 DeepSeek 预设无法安全核对，已保留原件。请检查自定义内容。": "Could not verify the old DeepSeek preset. The original is unchanged. Check any custom edits.",
+        "工作室协作服务尚未就绪，未修改项目。": "Collaboration is not ready yet. The project is unchanged.",
+        "旧 DeepSeek 预设未能安全更新，请检查自定义内容并重装预设。": "Could not safely update the old DeepSeek preset. Check custom edits and reinstall the preset.",
+        "正在准备项目连接器，基础监控正常工作。": "Preparing project connectors. Basic monitoring is active.",
+        "项目连接器未就绪，请检查项目设置并重新打开工作室。基础监控正常工作。": "Project connectors are unavailable. Check the project settings and reopen Neon Studio. Basic monitoring is active.",
+        "项目配置已更改，已停止自动恢复连接器。请检查项目设置，按需重新安装。": "Project settings changed. Automatic connector restoration has stopped. Check the project settings and reinstall the connector if needed.",
+        "工作室正在使用项目连接器，未执行迁移。": "Neon Studio is using the project connectors. Migration was skipped.",
+        "项目设置正忙，请稍后重试。": "Project settings are busy. Try again shortly.",
+        "无效项目路径。": "Invalid project path.",
+        "项目路径无法验证。": "Could not verify the project path.",
+        "配置目录位置无效或包含符号链接。": "The configuration directory has an invalid path or contains a symbolic link.",
+        "配置文件刚刚发生变化，未覆盖。": "The configuration file just changed. Nothing was overwritten.",
+        "无效的锁文件。": "Invalid lock file.",
+        "工作室设置目录必须由当前用户专用。": "Only the current user may access the Neon Studio settings directory.",
+        "工作室设置锁文件不安全。": "The Neon Studio settings lock file is unsafe.",
+        "配置必须是当前用户的普通文件且不超过 2 MB。": "The configuration must be a regular file owned by the current user and no larger than 2 MB.",
+        "配置文件刚刚发生变化。": "The configuration file just changed.",
+        "无法校验 Codex 配置，请使用工作室内置运行环境。": "Could not verify Codex settings. Use the runtime included with Neon Studio.",
+        "Codex 配置格式不兼容，已保留原文件。": "Incompatible Codex configuration format. The original file is unchanged.",
+        "Codex 工具配置已被编辑，未覆盖。": "The Codex tool settings were edited. Nothing was overwritten.",
+        "此操作会修改其他 Codex 设置，已保留原文件。": "This action would change other Codex settings. The original file is unchanged.",
+        "旧协作标记不完整或有多处，未覆盖。": "Legacy collaboration markers are incomplete or duplicated. Nothing was overwritten.",
+        "旧协作规则已被编辑，未覆盖。": "The legacy collaboration rules were edited. Nothing was overwritten.",
+        "登记的旧协作规则与项目不一致，未覆盖。": "The registered legacy rules do not match this project. Nothing was overwritten.",
+        "更新后的配置文件超过 2 MB，未覆盖。": "The updated configuration would exceed 2 MB. Nothing was overwritten.",
+        "配置文件无法安全更新。": "Could not safely update the configuration file.",
+        "配置文件内容已变化。": "The configuration file contents changed.",
+        "配置目录已变化。": "The configuration directory changed.",
+        "旧配置记录不可识别。": "Could not read the previous settings record.",
+        "连接器配置与原登记不一致，已保留原文件。": "The connector settings do not match the registration. The original file is unchanged.",
         "项目文件夹已变化，请重新打开项目并确认许可。": "The project folder changed. Reopen the project and confirm permissions.",
         "此项目未启用协作或配置已更换，请在工作室启用并新开主任务。": "Collaboration is disabled or the configuration changed. Enable it in Neon Studio and start a new main task.",
         "项目高级连接器未安装或版本已变化，请在工作室更新连接器。基础监控不受影响。": "Install or update the advanced connector in Neon Studio. Basic monitoring is unaffected.",
@@ -296,6 +351,7 @@ extension StudioLanguage {
         "剪贴板正在使用或无法安全恢复，请稍后再试。": "The clipboard is busy or cannot be safely restored. Try again shortly.",
         "无法识别 Antigravity 当前对话页面，请重新打开它的对话窗口后重试。": "Could not identify the Antigravity chat. Reopen its window and try again.",
         "请在系统设置的「辅助功能」中允许霓虹工作室。": "Allow Neon Studio under Accessibility in System Settings.",
+        "在 Antigravity 边栏找不到原对话，请确认项目已打开、对话未归档。": "Could not find the chat in the Antigravity sidebar. Make sure the project is open and the chat is not archived.",
         "无法核实 Antigravity 的应用签名，已停止操作。": "Could not verify the Antigravity signature. Action stopped.",
         "请在 Antigravity 展开项目侧栏，显示所选对话或项目的「新对话」按钮后重试。": "Expand the Antigravity project sidebar to show the selected chat or New Chat button, then try again.",
 

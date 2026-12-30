@@ -6,7 +6,7 @@ const requestUI=(()=>{
  let draft=null,footerMarkup='',serial=0,approvalExpiryTimer=0;
  const submissions=new Map();
  const approvalSubmissions=new Map();
- const token=p=>JSON.stringify([p.key,p.at,p.waitingKind||'',...(p.replyID||p.questionRef?[p.replyID||p.questionRef]:[])]);
+ const token=p=>JSON.stringify([p.key,p.at,p.waitingKind||'',...(p.questionRef||p.replyID?[p.questionRef||p.replyID]:[])]);
  const waiting=p=>!sim&&p?.state==='waiting'&&!p.guest;
  const approvals=p=>!sim&&p&&!p.parent&&!p.guest&&['codex','deepseek'].includes(p.source)&&Array.isArray(p.approvals)?
    p.approvals.filter(a=>a&&typeof a.dispatchId==='string'&&a.dispatchId&&
@@ -22,16 +22,19 @@ const requestUI=(()=>{
    allowed:'允许决定已提交，等待任务更新',denied:'拒绝决定已提交',stale:'这项审批已失效，请查看最新状态',
    failed:'未能确认处理结果，请等待状态更新',uncertain:'尚未确认决定是否送达，请等待状态更新',
    expired:'这项审批已过期，请等待代理更新状态'};
- const direct=p=>waiting(p)&&!p.parent&&p.source==='codex'&&p.waitingKind==='input'&&
-   ['ready','connecting','sending','uncertain','sent'].includes(p.replyState);
+ const codexInput=p=>waiting(p)&&!p.parent&&p.source==='codex'&&p.waitingKind==='input';
+ const direct=p=>codexInput(p)&&p.replyState==='ready'&&typeof p.replyID==='string'&&
+   p.replyID.length>0&&(!p.questionRef||p.replyID===p.questionRef);
+ const offline=p=>codexInput(p)&&['offline','connecting'].includes(p.replyState);
+ const manualMode=state=>!state||state==='offline';
  const locked=state=>['sending','uncertain','sent','stale'].includes(state);
- const hints={connecting:'正在连接，发送后会等待接收',sending:'正在等待 Codex 接收…',
+ const hints={offline:'本轮尚未接入直接回答。请复制到 Codex 发送。下次需要时，可请 Codex 通过工作室接收回答。',sending:'正在等待 Codex 接收…',
    failed:'本轮尚未接收，稍后重试或去 Codex 回答',uncertain:'未确认送达，请去 Codex 核对，避免重复发送',
    sent:'回答已送达',stale:'问题已更新，请查看最新提醒'};
  function jump(p,manual=false){
    if(!waiting(p))return '';
    if(!manual&&approvals(p).length)return btn('reviewApproval','在这里审批',token(p),'jumpRequest',false,p.name+' · 在这里审批');
-   if(!manual&&(direct(p)||p.questionRef)){
+   if(!manual&&(direct(p)||offline(p)||p.questionRef)){
      const label=direct(p)?'在这里回答':'查看问题';
      return btn('answerRequest',label,token(p),'jumpRequest',false,p.name+' · '+label)
    }
@@ -86,7 +89,14 @@ const requestUI=(()=>{
      if(q){draft.questions=q.questions;draft.refresh=true}
    }
    const previous=draft.state;
-   draft.state=direct(p)?(locked(p.replyState)?p.replyState:draft.result||p.replyState):'';
+   // Losing the receiver cannot undo a submission or turn it into a copy action.
+   if(codexInput(p)&&locked(p.replyState)&&p.replyState!=='sending'){
+     draft.result=p.replyState;
+     submissions.set(id,draft)
+   }
+   draft.state=locked(draft.result)?draft.result:
+     codexInput(p)&&p.replyState==='sending'?'sending':
+     direct(p)?draft.result||'ready':offline(p)?'offline':'';
    // Leave the actual DOM node alone while a keyboard / IME is composing.
    const refresh=draft.refresh;
    draft.refresh=false;
@@ -99,8 +109,10 @@ const requestUI=(()=>{
      first.insertAdjacentHTML('afterend',draft.questions.slice(1).map((q,i)=>field(q,i+1)).join(''))
    }
    if(previous===draft.state)return true;
-   if(previous&&draft.state&&!locked(previous)&&!locked(draft.state)){
-     $('.answerStatus').textContent=hints[draft.state]||'';
+   if(!locked(previous)&&!locked(draft.state)){
+     const tools=active.querySelector?.('.draftControls');
+     if(!tools)return false;
+     tools.innerHTML=controls(p);
      return true
    }
    return false
@@ -110,7 +122,7 @@ const requestUI=(()=>{
      return draft.load.pending?'<label for="reply0">正在读取问题…</label>':
        '<label for="reply0">暂时读不到问题</label>'+btn('retryQuestions','重新读取问题',draft.id,'link')
    }
-   const title=q?.title||(draft.state?'你的回答':'回答草稿');
+   const title=q?.title||(manualMode(draft.state)?'回答草稿':'你的回答');
    const buttons=q?.options.map((value,j)=>
       '<button class="draftOption" data-do="fillAnswer" data-key="'+i+'/'+j+'" aria-pressed="'+
       (draft.values[i]===value)+'"'+(locked(draft.state)?' disabled':'')+'>'+escapeText(value)+'</button>').join('');
@@ -145,15 +157,19 @@ const requestUI=(()=>{
      '<p class="answerHint">这条审批目前未接入工作室，请在 '+escapeText(name)+' 中确认。</p>':'';
    const bar=notice+'<div class="requestBar">'+manual+'</div>';
    if(!draft||draft.id!==token(p))return bar;
-   const state=draft.state,disabled=locked(state);
    const fields=(draft.questions.length?draft.questions:[null]).map(field).join('');
-   const controls=state?'<div class="answerStatus" role="status">'+(hints[state]||'')+'</div><div class="draftTools">'+manual+
+   return (draft.state||p.questionRef?'':bar)+'<section class="answerDraft" data-request="'+escapeText(draft.id)+'">'+fields+
+     '<div class="draftControls">'+controls(p)+'</div></section>'
+ }
+ function controls(p){
+   const state=draft.state,manual=jump(p,true);
+   if(!manualMode(state))return '<div class="answerStatus" role="status">'+(hints[state]||'')+'</div><div class="draftTools">'+manual+
       btn('sendAnswer',({sending:'发送中…',sent:'已送达',uncertain:'待核对',stale:'已失效'})[state]||'发送回答',
-        draft.id,'sendAnswer',disabled||!text()):
-      (p.questionRef?'<div class="answerHint">此项目未接入直接回答，复制后请在 Codex 粘贴发送。</div>':'')+
-      '<div class="draftTools">'+(p.questionRef?manual:'<span>未发送 · 到原对话粘贴并发送</span>')+
-      btn('copyAnswer','复制并去 '+name,draft.id,'copyAnswer',!text());
-   return (state||p.questionRef?'':bar)+'<section class="answerDraft" data-request="'+escapeText(draft.id)+'">'+fields+controls+'</div></section>'
+        draft.id,'sendAnswer',locked(state)||!text())+'</div>';
+   const hint=state==='offline'?hints.offline:p.questionRef?'此项目未接入直接回答，复制后请在 Codex 粘贴发送。':'';
+   return (hint?'<div class="answerHint" role="status">'+hint+'</div>':'')+
+      '<div class="draftTools">'+(hint?manual:'<span>未发送 · 到原对话粘贴并发送</span>')+
+      btn('copyAnswer','复制并去 '+software(p).title,draft.id,'copyAnswer',!text())+'</div>'
  }
  function text(){
    if(!draft)return '';
@@ -165,7 +181,7 @@ const requestUI=(()=>{
    input.closest('.draftField')?.querySelectorAll?.('.draftOption').forEach(button=>{
      button.setAttribute('aria-pressed',String(button.textContent===input.value))
    });
-   $(draft.state?'.sendAnswer':'.copyAnswer').disabled=!text()
+   $(manualMode(draft.state)?'.copyAnswer':'.sendAnswer').disabled=!text()
  }
  window.studioAnswerResult=(key,at,status,replyID)=>{
    const id=token({key,at,replyID,waitingKind:'input'}),item=submissions.get(id);
@@ -215,16 +231,16 @@ const requestUI=(()=>{
    }
    if(action==='answerRequest'||action==='reviewApproval')return seek(p);
    if(action==='sendAnswer'){
-     if(!direct(p)||draft?.id!==key||locked(draft.state)||!text())return;
+     if(!direct(p)||draft?.id!==key||!['ready','failed'].includes(draft.state)||!text())return;
      const answer=text();
      draft.result='sending';submissions.set(key,draft);
      renderPanel(true);
-     try{bridge.postMessage({action,value:p.key,at:p.at,kind:'input',draft:answer,...(p.replyID?{replyID:p.replyID}:{})})}
+     try{bridge.postMessage({action,value:p.key,at:p.at,kind:'input',draft:answer,replyID:p.replyID})}
      catch{window.studioAnswerResult(p.key,p.at,'failed',p.replyID)}
      return
    }
    const copy=action==='copyAnswer';
-   if(copy&&(draft?.id!==key||direct(p)||!text()||p.waitingKind!=='input'))return;
+   if(copy&&(draft?.id!==key||direct(p)||!manualMode(draft.state)||!text()||p.waitingKind!=='input'))return;
    bridge?.postMessage({action:'openRequest',value:p.key,at:p.at,kind:p.waitingKind||'',...(copy?{draft:text()}:{})})
  }
  return {jump,footer,sync,editor,act,change}

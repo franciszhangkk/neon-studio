@@ -139,19 +139,9 @@ final class CodexUsage {
 
     // Do not hold a transaction on Codex's live database while reading rollouts.
     private func sources(since:Date) throws -> [(id:String,path:String,created:Double)] {
-        // Foundation also normalizes /private/var to /var. SQLite's
-        // NOFOLLOW requires a canonical parent directory.
-        guard let parent=realpath(home.path,nil) else {throw Failure.index}
-        defer {free(parent)}
-        let file=URL(fileURLWithPath:String(cString:parent)).appendingPathComponent("state_5.sqlite")
-        let fm=FileManager.default
-        let journal=fm.fileExists(atPath:file.path+"-wal") || fm.fileExists(atPath:file.path+"-journal")
-        guard !journal || fm.fileExists(atPath:file.path+"-shm") else {throw Failure.index}
-        let uri=file.absoluteString+(journal ? "?mode=ro" : "?mode=ro&immutable=1")
         var db:OpaquePointer?,stmt:OpaquePointer?
         defer {sqlite3_finalize(stmt);sqlite3_close(db)}
-        guard sqlite3_open_v2(uri,&db,SQLITE_OPEN_READONLY|SQLITE_OPEN_URI|SQLITE_OPEN_NOFOLLOW,nil)==SQLITE_OK
-            else {throw Failure.index}
+        guard let index=CodexIndex(home:home),index.open(&db) else {throw Failure.index}
         sqlite3_busy_timeout(db,150)
         let sql="""
             SELECT id,rollout_path,created_at FROM threads
@@ -167,7 +157,9 @@ final class CodexUsage {
                 guard let raw=sqlite3_column_text(stmt,0),let path=sqlite3_column_text(stmt,1) else {continue}
                 let id=String(cString:raw)
                 if UUID(uuidString:id) != nil {rows.append((id,String(cString:path),sqlite3_column_double(stmt,2)))}
-            case SQLITE_DONE: return rows
+            case SQLITE_DONE:
+                guard index.consistent else {throw Failure.index}
+                return rows
             default: throw Failure.index
             }
         }

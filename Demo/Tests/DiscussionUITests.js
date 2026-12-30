@@ -375,7 +375,11 @@ assert.match(panel.innerHTML,/显示更新包/);assert.match(panel.innerHTML,/�
 const priorSetup=requests.length;
 act('cindySetup');assert.equal(requests.length,priorSetup+1);
 assert.equal(requests.at(-1).action,'cindySetup');
-cindyStatus({cindyInitiator:true,cindyDispatch:true});
+cindyStatus({cindyInitiator:true,cindyDispatch:true}); // 1.7.0 still has the per-turn prompt
+assert.match(panel.innerHTML,/需要更新/);
+assert.match(panel.innerHTML,/更新霓虹工作室插件/);
+assert.doesNotMatch(panel.innerHTML,/派工需更新/);
+cindyStatus({cindyInitiator:true,cindyDispatch:true,cindyListenerRequired:true});
 assert.match(panel.innerHTML,/重新检测插件/);
 assert.doesNotMatch(panel.innerHTML,/cindySetup|显示更新包/);
 act('cindySetup');assert.equal(requests.length,priorSetup+1);
@@ -434,29 +438,29 @@ console.log('PASS input alert, jump to Codex, approval priority, replay and resu
 // Direct replies are opt-in per native request. Merely opening, choosing or
 // editing an answer must not leave the app or post a draft to the bridge.
 {
- const online={...asking,replyState:'ready'};
- const waiting={...online,replyState:'connecting'};
+ const replyID='c'.repeat(32),online={...asking,replyID,replyState:'ready'};
+ const requestID=JSON.stringify(['ask/1',online.at,'input',replyID]);
  const countSent=()=>requests.filter(r=>r.action==='sendAnswer').length;
- const tell=(at,status)=>ctx.studioAnswerResult('ask/1',at,status);
- const fill=(at,index,value,replyID)=>{
-   const field=element('#reply'+index),request=JSON.stringify(['ask/1',at,'input',...(replyID?[replyID]:[])]);
+ const tell=(at,status)=>ctx.studioAnswerResult('ask/1',at,status,replyID);
+ const fill=(at,index,value,id=replyID)=>{
+   const field=element('#reply'+index),request=JSON.stringify(['ask/1',at,'input',id]);
    Object.assign(field,{value,dataset:{index},closest:()=>({dataset:{request}}),matches:()=>true,focus:noop});
    events.input({target:field});
    return field
  };
- feed([waiting,approving]);act('focus');
+ feed([online,approving]);act('focus');
  assert.match(panel.innerHTML,/data-do="answerRequest"/);
  assert.match(panel.innerHTML,/去 Cindy 审批/);
- feed([waiting]);
+ feed([online]);
  assert.match(element('#requestJump').innerHTML,/在这里回答/);
  act('answerRequest',requestID);
- assert.match(panel.innerHTML,/正在连接/);
  assert.match(panel.innerHTML,/data-do="sendAnswer"[^>]*disabled/);
  assert.doesNotMatch(panel.innerHTML,/复制并去/);
  ctx.studioDialogue(run('reading.token'),{messages:[{at:online.at,role:'assistant',text:'问题',
    questions:[problem,{title:'其他要求？',options:[]}]}]});
  const before=requests.length;
  act('sendAnswer',requestID);
+ fill(online.at,0,'');
  act('fillAnswer','0/0');
  const extra=fill(online.at,1,'  <备注>  ');
  assert.equal(element('.sendAnswer').disabled,false);
@@ -464,12 +468,11 @@ console.log('PASS input alert, jump to Codex, approval priority, replay and resu
  const focused=panel.innerHTML;
  feed([online]);
  assert.equal(panel.innerHTML,focused);
- assert.equal(element('.answerStatus').textContent,'');
  act('copyAnswer',requestID);
  assert.equal(requests.length,before);
  act('sendAnswer',requestID);act('sendAnswer',requestID);
  assert.equal(requests.length,before+1);
- assert.deepEqual({...requests.at(-1)},{action:'sendAnswer',value:'ask/1',kind:'input',at:online.at,draft:'1. A & B\n2. <备注>'});
+ assert.deepEqual({...requests.at(-1)},{action:'sendAnswer',value:'ask/1',kind:'input',at:online.at,replyID,draft:'1. A & B\n2. <备注>'});
  assert.match(panel.innerHTML,/readonly/);
  assert.match(panel.innerHTML,/发送中/);
  ctx.document.activeElement=null;
@@ -479,7 +482,7 @@ console.log('PASS input alert, jump to Codex, approval priority, replay and resu
  assert.match(panel.innerHTML,/本轮尚未接收，稍后重试/);
  act('close');act('answerRequest',requestID);
  assert.match(panel.innerHTML,/&lt;备注&gt;/);
- feed([waiting]);
+ feed([online]);
  act('sendAnswer',requestID);
  assert.equal(countSent(),2);
  tell(online.at,'uncertain');
@@ -491,7 +494,7 @@ console.log('PASS input alert, jump to Codex, approval priority, replay and resu
  assert.equal(requests.at(-1).action,'openRequest');
  assert.equal(requests.at(-1).draft,undefined);
  for(const [i,status] of ['sent','stale'].entries()){
-   const at=online.at+i+1,id=JSON.stringify(['ask/1',at,'input']);
+   const at=online.at+i+1,id=JSON.stringify(['ask/1',at,'input',replyID]);
    feed([{...online,at}]);
    assert.doesNotMatch(panel.innerHTML,/备注/);
    fill(at,0,'新的回答');
@@ -529,6 +532,69 @@ console.log('PASS input alert, jump to Codex, approval priority, replay and resu
  ctx.studioAnswerResult('ask/1',online.at,'sent',second);
  assert.match(panel.innerHTML,/已送达/);
  console.log('PASS direct Codex replies, multiple questions, IME, delivery, retries, duplicate and stale guards')
+}
+
+// A question remains readable without a live receiver. A poll may change the
+// available action while an IME is composing in the same textarea.
+{
+ act('close');
+ const ref='d'.repeat(32),id=JSON.stringify(['ask/1',asking.at,'input',ref]);
+ const offline={...asking,questionRef:ref,replyState:'offline'};
+ const online={...offline,replyID:ref,replyState:'ready'};
+ feed([offline]);
+ assert.match(element('#requestJump').innerHTML,/查看问题/);
+ act('answerRequest',id);
+ const load=requests.findLast(r=>r.action==='requestQuestions');
+ ctx.studioQuestions(load.token,ref,[problem]);
+ assert.match(panel.innerHTML,/本轮尚未接入直接回答/);
+ assert.match(panel.innerHTML,/data-do="copyAnswer"[^>]*disabled[^>]*>复制并去 Codex/);
+ assert.doesNotMatch(panel.innerHTML,/data-do="sendAnswer"|此项目未接入/);
+ const tools={},active={dataset:{request:id},querySelector:s=>s==='.draftControls'?tools:null};
+ Object.assign(input,{value:'保留草稿',dataset:{index:'0'},closest:()=>active,matches:()=>true});
+ ctx.document.activeElement=input;
+ const before=requests.length,focused=panel.innerHTML;
+ events.input({target:input});
+ assert.equal(element('.copyAnswer').disabled,false);
+ act('sendAnswer',id);
+ for(const row of [{...online,replyState:'connecting'},{...offline,replyState:'ready'},
+                   {...online,replyID:'e'.repeat(32)},offline]){
+   feed([row]);
+   act('sendAnswer',id)
+ }
+ assert.equal(requests.length,before,'Editing or switching modes must never send or copy an answer');
+ feed([online]);
+ assert.match(element('#requestJump').innerHTML,/在这里回答/);
+ assert.match(tools.innerHTML,/data-do="sendAnswer"/);
+ assert.doesNotMatch(tools.innerHTML,/disabled|复制并去/);
+ act('copyAnswer',id);
+ feed([offline]);
+ assert.match(tools.innerHTML,/本轮尚未接入直接回答[\s\S]*复制并去 Codex/);
+ assert.doesNotMatch(tools.innerHTML,/disabled|data-do="sendAnswer"/);
+ assert.equal(panel.innerHTML,focused);
+ assert.equal(ctx.document.activeElement,input);
+ assert.equal(input.value,'保留草稿');
+ assert.equal(requests.length,before);
+ act('copyAnswer',id);
+ assert.deepEqual({...requests.at(-1)},{action:'openRequest',value:'ask/1',kind:'input',at:asking.at,draft:'保留草稿'});
+ ctx.document.activeElement=null;
+ feed([online]);
+ assert.match(panel.innerHTML,/保留草稿<\/textarea>/);
+ act('sendAnswer',id);
+ const sent=requests.length;
+ assert.equal(sent,before+2);
+ assert.deepEqual({...requests.at(-1)},{action:'sendAnswer',value:'ask/1',kind:'input',at:asking.at,replyID:ref,draft:'保留草稿'});
+ feed([offline]);
+ assert.match(panel.innerHTML,/发送中/);
+ act('copyAnswer',id);
+ ctx.studioAnswerResult('ask/1',asking.at,'uncertain',ref);
+ for(const row of [offline,online,{...online,replyState:'connecting'}]){
+   feed([row]);
+   assert.match(panel.innerHTML,/未确认送达/);
+   assert.doesNotMatch(panel.innerHTML,/复制并去/);
+   act('sendAnswer',id);act('copyAnswer',id)
+ }
+ assert.equal(requests.length,sent);
+ console.log('PASS Codex manual fallback, live receiver changes, draft focus, explicit copy and uncertain delivery guards')
 }
 
 // Opening the floating desktop panel can focus the first textarea before
@@ -596,6 +662,8 @@ const projectFeed=(suggested,busy=false)=>ctx.studioFeed({rows:[],book:run('blan
  discussionStatus:{cindyInitiator:true,collaboration:{projects,suggested,busy,message:''}}});
 projectFeed(choices);act('meetings');act('invites');
 const priorPanel=panel.innerHTML;
+assert.match(priorPanel,/明确要求用工作室复核/);
+assert.match(priorPanel,/重新加载旧会话/);
 assert.match(priorPanel,/aria-label="安装高级连接器 Desktop \/ X&quot; &lt;b&gt;"/);
 assert.match(priorPanel,/aria-label="设置协作 Desktop \/ 已启用"/);
 projectFeed(choices.slice().reverse());
@@ -691,14 +759,18 @@ console.log('PASS local connections, invitation menu, all tutorial hosts, pause 
 
 // Project consent is a separate explicit mutation, never a connector install.
 const scoped={name:'范围项目',parent:'Desktop',studio:'scope',id:'scope-id',connectorInstalled:true,active:false,policy:null};
-const scopedFeed=(items=[scoped],busy=false)=>ctx.studioFeed({...original,discussionStatus:{...original.discussionStatus,
-  collaboration:{projects:items,suggested:[],busy,message:'',runtimeRunning:false,guestProviders:['codex','gemini']}}});
-scopedFeed();act('invites');
+const scopedFeed=(items=[scoped],busy=false,runtimeRunning=true)=>ctx.studioFeed({...original,discussionStatus:{...original.discussionStatus,
+  collaboration:{projects:items,suggested:[],busy,message:'',runtimeRunning,guestProviders:['codex','gemini']}}});
+scopedFeed([scoped],false,false);act('invites');
 const beforeConsent=requests.length;
 assert.match(panel.innerHTML,/协作服务尚未就绪/);
 assert.doesNotMatch(panel.innerHTML,/data-do="setInvitation"|data-do="discussionPause"|data-do="setStrategy"/);
 act('editProjectCollaboration','scope-id');
 assert.equal(requests.length,beforeConsent);
+assert.match(panel.innerHTML,/data-do="saveProjectPolicy" data-key="on"[^>]*disabled/);
+act('saveProjectPolicy','on');
+assert.equal(requests.length,beforeConsent);
+scopedFeed();
 assert.match(panel.innerHTML,/互邀模板/);
 assert.match(panel.innerHTML,/DeepSeek 的受邀执行尚未就绪/);
 assert.match(panel.innerHTML,/<button[^>]*aria-label="Cindy 参与协作"[^>]*aria-checked="false"[^>]*disabled aria-disabled="true"/);
@@ -716,15 +788,56 @@ assert.deepEqual(consent,{id:'scope-id',settings:{expected_revision:0,participan
  invitations:{codex:['gemini'],gemini:['codex']}}});
 assert.equal(requests.at(-1).action,'setProjectCollaboration');
 assert.doesNotMatch(requests.at(-1).value,/\/Users\/|\/private\//);
-scopedFeed([{...scoped,active:true,policy:{...consent.settings,revision:1}}]);
+const {expected_revision,...savedSettings}=consent.settings;
+const authorized={...scoped,active:true,connectorReady:true,policy:{...savedSettings,revision:1}};
+scopedFeed([scoped],true);
+scopedFeed([authorized]);
+assert.doesNotMatch(panel.innerHTML,/设置已在别处更新/);
+assert.match(panel.innerHTML,/data-do="saveProjectPolicy" data-key="off"[^>]*>关闭此项目/);
+// A genuinely different save must still invalidate an open editor.
+const changed={...authorized,policy:{...authorized.policy,revision:2,confirm:false}};
+scopedFeed([changed]);
 const staleConsent=requests.length;
 act('saveProjectPolicy','on');assert.equal(requests.length,staleConsent);
 assert.match(panel.innerHTML,/设置已在别处更新/);
 act('editProjectCollaboration','scope-id');act('editProjectCollaboration','scope-id');
-act('saveProjectPolicy','off');assert.equal(JSON.parse(requests.at(-1).value).settings.enabled,false);
+act('projectSetting','participant/gemini');
+act('saveProjectPolicy','off');
+const offRequest=JSON.parse(requests.at(-1).value);
+assert.deepEqual(offRequest.settings,{...savedSettings,confirm:false,enabled:false,expected_revision:2});
 scopedFeed([scoped],true);act('saveProjectPolicy','on');assert.equal(requests.length,staleConsent+1);
 act('removeProjectConnector','scope-id');assert.equal(requests.length,staleConsent+1);
 scopedFeed();act('removeProjectConnector','scope-id');assert.equal(requests.at(-1).action,'removeProjectConnector');
+// Removing the connector must discard the editor, even if the same project
+// is later reinstalled with the same policy revision.
+scopedFeed([{...scoped,connectorInstalled:false}]);
+scopedFeed([scoped]);
+assert.doesNotMatch(panel.innerHTML,/保存并开启 AI 协作/);
+act('editProjectCollaboration','scope-id');
+assert.match(panel.innerHTML,/保存并开启 AI 协作/);
+act('editProjectCollaboration','scope-id');
+const suspended={...authorized,active:false,connectorReady:false};
+scopedFeed([suspended]);
+assert.match(panel.innerHTML,/自动邀请已授权 · 未就绪/);
+assert.doesNotMatch(panel.innerHTML,/自动邀请未开启/);
+act('meetings');
+assert.doesNotMatch(panel.innerHTML,/在主对话说/);
+act('invites');act('editProjectCollaboration','scope-id');
+assert.match(panel.innerHTML,/data-do="saveProjectPolicy" data-key="on"[^>]*disabled/);
+assert.match(panel.innerHTML,/重新安装高级连接器/);
+const beforeSuspended=requests.length;
+act('saveProjectPolicy','on');
+assert.equal(requests.length,beforeSuspended);
+act('saveProjectPolicy','off');
+assert.deepEqual(JSON.parse(requests.at(-1).value).settings,{...savedSettings,enabled:false,expected_revision:1});
+scopedFeed([{...suspended,policy:{...savedSettings,enabled:false,revision:2}}]);
+assert.doesNotMatch(panel.innerHTML,/设置已在别处更新|关闭此项目 AI 协作/);
+assert.match(panel.innerHTML,/自动邀请未开启 · 未就绪/);
+act('installProjectConnector','scope-id');
+assert.deepEqual({...requests.at(-1)},{action:'installProjectConnector',value:'scope-id'});
+scopedFeed([{...scoped,connectorReady:true,policy:{...savedSettings,enabled:false,revision:2}}]);
+assert.doesNotMatch(panel.innerHTML,/重新安装高级连接器|设置已在别处更新/);
+console.log('PASS saved policy acknowledgement, external changes, paused connector, removal and reinstall');
 menuFeed();
 console.log('PASS per-project explicit consent, disabled Cindy, direction template, CAS, unavailable guests, busy and retired global controls');
 
@@ -764,7 +877,7 @@ assert.match(panel.innerHTML,/会议判定 · 建议请 2 位复核/);
 assert.match(panel.innerHTML,/仅 1 位同事获准且可用/);
 assert.match(panel.innerHTML,/&lt;原始&gt; &amp;/);
 feed([job('assessed','later')]);act('person','assessed/later');
-assert.match(panel.innerHTML,/待判断/);assert.doesNotMatch(panel.innerHTML,/迁移与切换/);
+assert.match(panel.innerHTML,/本轮未发起复核/);assert.doesNotMatch(panel.innerHTML,/待判断|等待主员工上报|迁移与切换/);
 const letter={...report,key:'assessed/now',read:true,state:'done'};
 feed([],[letter]);act('letter',letter.key);assert.match(panel.innerHTML,/迁移与切换/);
 const confirmation={host:'codex',id:'nonce',leadID:'assessed',turn:'now',grade:'C',topic:'<讨论>',preview:'<复核>',roster:['gemini','cindy'],expires:300};
@@ -965,4 +1078,34 @@ console.log('PASS meeting presets, local trials, task and receipt grades, pendin
  ctx.openResult(false,'antigravity','请在系统设置的「辅助功能」中允许霓虹工作室。');
  assert.match(element('#toast').textContent,/辅助功能/);
  console.log('PASS Antigravity main/helper open buttons, native identity routing and truthful success/permission feedback');
+}
+
+// A historical receipt must still route to its own conversation and turn
+// after the worker leaves the floor. Different conversations can share turn 0.
+{
+ const first='antigravity:11111111-2222-4333-8444-aaaaaaaaaaaa';
+ const second='antigravity:99999999-8888-4777-8666-bbbbbbbbbbbb';
+ const receipt=(id,turn,at,read=true)=>({id,turn,key:id+'/'+turn,at,read,studio:'city',source:'antigravity',assistants:0});
+ const parcels=[receipt(second,'22',8,false),receipt(first,'15',7),receipt(second,'0',6),receipt(first,'0',5)];
+ feed([],parcels);
+ const buttons=()=>Array.from(panel.innerHTML.matchAll(/data-do="follow" data-key="([^"]+)"/g),m=>m[1]);
+ function follow(key){
+   const before=requests.length;
+   act('follow',key);
+   assert.equal(requests.length,before+1);
+   assert.deepEqual({...requests.at(-1)},{action:'follow',value:key});
+ }
+ for(const item of parcels){
+   act(item.read?'letter':'delivery',item.key);
+   assert.deepEqual(buttons(),[item.key]);
+   follow(item.key)
+ }
+ act('mail');
+ const archived=buttons();
+ assert.deepEqual(archived,parcels.filter(p=>p.read).map(p=>p.key));
+ for(const key of archived)follow(key);
+ const before=requests.length;
+ act('follow',second+'/15');
+ assert.equal(requests.length,before,'A missing turn must not fall back to a different receipt');
+ console.log('PASS Antigravity receipt and archive follow-ups preserve conversation IDs and turns including 0');
 }

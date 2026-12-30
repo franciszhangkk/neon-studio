@@ -54,7 +54,7 @@ window.codexDispatch=(()=>{
    }
    if(tip)tip.textContent=sim?'模拟开工只演示文件夹交接。':historical?
      '先核对对话仍空闲且没有换轮，再用 '+platform+' 额度开工。':p.target?
-     '开工使用 '+platform+' 额度，放到桌上则下次领取。':
+     '开工使用 '+platform+' 额度。先放到桌上需粘贴指令领取。':
      '开工使用 '+platform+' 额度，也可先备单，稍后手动领取。';
    const manual=actions.querySelector('[data-do="handoffPut"]');
    if(manual){

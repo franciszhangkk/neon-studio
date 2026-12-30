@@ -14,7 +14,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = Path(__file__).resolve().parent
-VERSION = '1.8.13'
+VERSION = '1.8.15'
 parser = argparse.ArgumentParser()
 parser.add_argument('--app', type=Path, default=ROOT / '.build/StudioPluginCandidate.app')
 parser.add_argument('--output', type=Path, default=ROOT / '发布包/Cindy完整插件验证版' / VERSION)
@@ -22,12 +22,14 @@ args = parser.parse_args()
 app = args.app.resolve()
 info = plistlib.loads((app / 'Contents/Info.plist').read_bytes())
 assert info['CFBundleShortVersionString'] == VERSION, 'Rebuild the native app for this plugin version'
-for group in ('Web', 'Discussion'):
+for group in ('Web', 'Discussion', 'Music'):
     for bundled in (app / 'Contents/Resources' / group).iterdir():
         source = ROOT / 'Demo' / group / bundled.name
         if bundled.is_file() and source.is_file():
             assert bundled.read_bytes() == source.read_bytes(), f'Rebuild candidate after changing {source}'
 subprocess.run(['codesign', '--verify', '--deep', '--strict', str(app)], check=True)
+music = {p.name:p.read_bytes() for p in (ROOT / 'Demo/Music').glob('*.m4a')}
+assert len(music) == 10 and music == {p.name:p.read_bytes() for p in (app / 'Contents/Resources/Music').glob('*.m4a')}
 executable = app / 'Contents/MacOS/Studio'
 archs = subprocess.check_output(['lipo', '-archs', str(executable)], text=True).strip()
 assert archs in ('arm64', 'x86_64'), 'Build one architecture per local preview'
@@ -48,7 +50,7 @@ with ZipFile(ROOT / 'Demo/CindyBridge/NeonStudio.cindy') as bridge:
 (stage / 'assets').mkdir()
 shutil.copyfile(SOURCE / 'assets/icon.png', stage / 'assets/icon.png')
 manifest.update(version=VERSION, icon='assets/icon.png', minCindyVersion='0.1.200',
-    releaseNotes='桌面猫支持 75% 到 200% 五档大小，重启后记住选择，放大时轮廓更清晰。右键陪猫拍毛线球、喂小鱼、扑蝴蝶、伸懒腰或打盹。轻点头、背、爪子和尾巴，看看不同反应。',
+    releaseNotes='修复了一些 Bug，优化了 Codex 连接。工作音乐新增两张专辑《霓虹夜班》和《像素假日》，共 10 首纯器乐，含 7 首新曲和 3 首重制曲。未拥有的曲目可试听 12 秒，集齐第一张专辑后即可用积分兑换第二张专辑的曲目。手动交接时，选定主对话后也能复制领取指令。',
     description='把 Mac 桌面变成一间像素办公室。点开工位，看看 Cindy、Codex、DeepSeek 和 Antigravity 谁在忙、谁在等你确认，还能让他们一起开会、交接任务。收工后，带大家上楼泡温泉、撸猫。支持简体中文和英文。仅适用于搭载 Apple 芯片且运行 macOS 14 或更高版本的 Mac。',
     mainView=dict(title='霓虹工作室', icon='globe', html='launcher.html'),
     node=dict(entry='node/worker.cjs', protocol='json-rpc-stdio', lifecycle='resident'))

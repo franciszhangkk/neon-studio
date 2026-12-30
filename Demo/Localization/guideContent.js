@@ -115,7 +115,7 @@ window.StudioGuideContent={
         "DeepSeek users should sign in to the Harness desktop app and check the connection in Neon Studio. To initiate collaboration, open a new main conversation in an enabled project and select the “Neon Studio” preset.",
         "If nobody appears, click “Check again”. Verify that local task monitoring is enabled for that platform and that the task is still running in its original app."
       ],
-      "note": "“Connected” means Neon Studio can read local tasks. Meeting participation also depends on the account, plugin and project settings. Local monitoring requires the Mac app. The browser demo uses sample data.",
+      "note": "Basic monitoring reads local task records. It needs no advanced connector or per-turn tool calls. The browser demo uses sample data.",
       "go": "sources",
       "goLabel": "Check connections",
       "related": [
@@ -152,7 +152,7 @@ window.StudioGuideContent={
       "keywords": "task progress chats history raw text",
       "steps": [
         "Click a character at a desk or open “Team” and select a project and conversation. The details show visible messages from the current turn and recent actions.",
-        "Use “Open original” or “Follow up” to return to the source app. On some platforms you’ll need to select the conversation there.",
+        "Use “Open original” or “Follow up” to return to the source app. For Antigravity, allow Accessibility access in macOS to open the corresponding main chat. For DeepSeek, select the conversation in Harness.",
         "Switch between formatted and plain text, jump to the first or latest message, or try reading the conversation again if the text hasn’t appeared yet.",
         "Open “Work history” for an agent’s past deliveries. Click a room sign and choose “Project archive” for project materials."
       ],
@@ -174,12 +174,12 @@ window.StudioGuideContent={
         "Click a raised hand, “Reply here” in the bottom bar or a pending alert. If several agents need your attention, select one. Desktop and miniature views also offer quick replies through alerts.",
         "Connected Codex main conversations show a question and choices. Choose an option, add text if needed, then click “Send answer”. Answer each question separately.",
         "“Sent” means the agent received your answer for this turn. An old Codex card may remain visible. You don’t need to answer twice. Click “Reload question” if the question didn’t load.",
-        "If the receiving tool isn’t connected for this turn, keep your draft and retry or reply in the original app. If you see “Delivery unconfirmed”, check the original chat before resending.",
+        "Send answer appears only when Codex is ready to receive a reply for this question. Otherwise, keep your draft or choose Copy and open Codex, then paste and send it there. If you see “Delivery unconfirmed”, check the original chat before resending.",
         "For a Codex or DeepSeek task launched with “Start now”, the agent card may show Allow and Deny for the current turn. Review the entire action first. “Allow for this conversation” grants access only for this conversation.",
         "For tasks started or resumed in Codex itself, try “Connections → Codex → Show launcher”. Finish your task, quit Codex completely and reopen it with the experimental launcher. Once you see “Experimental link ready”, supported approvals for enabled projects appear on the agent card. Pending requests from the previous session stay there.",
         "Handle other requests in the original app. A “Go to … for approval” button means you must submit there. For unsupported text questions, use “Copy and open …”."
       ],
-      "note": "To answer directly, enable the project and load the receiving tool in a new Codex main conversation. Answering a question does not grant permissions.",
+      "note": "Codex only waits for a Studio reply when you ask. Install the project connector, allow manual handoffs and tasks, then tell the main chat “For this question, please receive my answer through Neon Studio.” Replies grant no permissions.",
       "go": "crew",
       "goLabel": "View pending requests",
       "related": [
@@ -282,14 +282,14 @@ window.StudioGuideContent={
         },
         {
           "title": "Cross-platform review",
-          "description": "The lead can invite another AI for feedback. Enable automatic invitations for the project and set up the receiving platform first."
+          "description": "When you ask for a Neon Studio review, the lead can invite other AI services within the project settings."
         }
       ],
       "steps": [
         "Click “More → Meetings” or the room on the map. If meetings are underway, choose the project and lead agent.",
         "Open “Activity” for attendees, shared messages and conclusions. Click an assistant to check progress. For cross-platform reviews, follow the question, replies and final decision.",
         "Try the meeting preview to watch a simulated discussion. It sends no questions to AI services.",
-        "For a real cross-platform review, choose “Auto-invites”, configure the project and invitees, then start a new main conversation in the original app."
+        "Choose your project and platforms in “Auto-invites”. Open the main chat in the original app. Once Neon Studio detects it, ask for a review on your next turn."
       ],
       "note": "A meeting gives the lead feedback. The lead keeps the task. To transfer responsibility for the next step, use a handoff.",
       "go": "meetings",
@@ -305,10 +305,10 @@ window.StudioGuideContent={
       "group": "Collaborate",
       "stage": "Advanced collaboration",
       "title": "Enable cross-platform reviews",
-      "summary": "Choose which projects and agents can collaborate. The lead can then call a meeting when a task warrants one.",
+      "summary": "Ask for a Neon Studio review in the main chat. Only authorized projects and platforms can participate.",
       "keywords": "enable project cross-platform collaboration",
       "when": "Ask one AI to consult another before making a significant decision.",
-      "outcome": "The lead starts the discussion when appropriate. Follow it in the conference room and read the conclusion there.",
+      "outcome": "Follow reviews and decisions in the conference room. Everyday chats need no check-in with Neon Studio.",
       "flow": [
         {
           "label": "Select a project",
@@ -316,19 +316,19 @@ window.StudioGuideContent={
         },
         {
           "label": "Choose reviewers",
-          "description": "Check connections and set who can invite whom."
+          "description": "Check connections and choose participating platforms."
         },
         {
           "label": "Start a new chat",
-          "description": "Assign a task in the original app so the lead can invite reviewers."
+          "description": "Ask for a Neon Studio review in the original app."
         }
       ],
       "steps": [
-        "Open “More → Meetings → Auto-invites → Project scope” and enable the selected project folder. This setting applies only to that project.",
-        "Set invitation directions under “Who can invite whom”. Confirm the receiving platform is ready. Use “Connections” for sign-in or plugin setup.",
-        "Start a new main conversation in the project from its original app. Enable the Neon Studio plugin for Cindy or choose the “Neon Studio” preset for DeepSeek.",
-        "Assign tasks as usual. The lead uses the project’s meeting rules to decide when to invite a reviewer.",
-        "Check shared messages and decisions in “Activity”. To approve each topic in advance, enable “Ask before each meeting”."
+        "Go to “More → Meetings → Auto-invites” and install the connector for your project. If already installed, click “Configure”.",
+        "Choose at least two available platforms, then click “Save & enable”. Use “Connections” to sign in or install a plugin if needed.",
+        "Keep Neon Studio running. Reload project tools in the original app or open a new main chat. For DeepSeek, select the “霓虹工作室” preset.",
+        "Once Neon Studio detects the main chat, ask on the next turn “Please use Neon Studio to review the trade-offs between these two plans.” Project permissions and review conditions determine who can join.",
+        "Read the shared discussion and decisions in “Activity”. Turn on “Ask before every meeting” to check each topic before it goes out."
       ],
       "note": "Real reviews send a redacted topic and shared remarks to the invited service and consume quota on that account. Automatic invitations and manual handoffs have separate permissions. Authorize manual handoffs and task assignment from the project archive. An agent visible in the office may still need setup before joining a meeting.",
       "go": "invites",
@@ -344,15 +344,15 @@ window.StudioGuideContent={
       "id": "meeting-rules",
       "group": "Collaborate",
       "title": "Set meeting frequency and invitations",
-      "summary": "Choose the eligible projects and reviewers, then decide when a second opinion is useful.",
+      "summary": "Once you request a review, project settings determine who may participate and when to invite them.",
       "keywords": "frequency settings strategy pause reviewers",
       "steps": [
-        "In “Meetings → Auto-invites → Who can invite whom”, set reviewers for each initiator. Turning off invitations from A to B leaves B’s ability to invite A unchanged.",
-        "Under “Meeting rules”, choose fewer meetings, a balanced approach or more reviews. You can tune individual conditions. “Try a task” tests the rules with examples without sending questions.",
+        "Open “Meetings → Auto-invites” and click “Configure” beside a project. Selected platforms can invite each other. Assistants and guests cannot send further invitations.",
+        "Under “Frequency”, select Minimal, Balanced or Frequent. Choose “Adjust conditions” to fine-tune the rules.",
         "A means work independently. B means draft a plan, then ask one reviewer. C covers important, complex tasks and invites up to two reviewers in sequence. Actual participation depends on availability.",
-        "Enable “Ask before each meeting” to check each topic first. Pause all invitations with the main switch or disable just one project."
+        "Enable “Ask before every meeting” to review each topic first. Click “Disable for project” to stop reviews for this project."
       ],
-      "note": "Pausing preserves the settings. Questions already sent will still arrive. Disconnecting local task monitoring leaves automatic invitations enabled.",
+      "note": "Turning off project collaboration leaves monitoring active. Manage manual handoff and dispatch permissions separately in Project archive.",
       "go": "invites",
       "goLabel": "Adjust invitations",
       "related": [
@@ -415,7 +415,7 @@ window.StudioGuideContent={
         },
         {
           "title": "Leave on desk",
-          "description": "Prepare a handoff without launching work. An existing conversation picks it up the next time it starts work. For a new conversation, follow the pickup instructions. The handoff expires after 24 hours."
+          "description": "Prepare a handoff without starting work. Paste the pickup instructions into the target main chat within 24 hours."
         }
       ],
       "steps": [
@@ -425,7 +425,7 @@ window.StudioGuideContent={
         "In “Next step”, write the requirements, acceptance criteria and constraints. Leave this blank to share reference material without assigning a new task.",
         "Click the recipient card and choose a different main conversation in this project or a new conversation. If the recipient is busy, leave the handoff for later or choose a new chat. Pending pickup means work hasn’t been confirmed.",
         "To begin immediately, click “Start now” or “Create & start”. Check the project, recipient and task, then confirm. The project needs manual handoff and assignment permission, and the platform must be ready. For Antigravity, follow the Accessibility prompts and select Request Review in the original app.",
-        "For deferred handoffs, existing chats pick them up when work resumes. New chats use the pickup command shown on screen. You can grant project permission here or copy the draft and paste it into the original app yourself.",
+        "For a saved handoff, click “Copy pickup instructions” and paste them into the selected main chat or a new main chat in this project. If the connector is unavailable, copy the handoff text into the original app.",
         "Check the archive receipt. “Pending” means the recipient hasn’t collected the materials. “Picked up” means the materials reached them. Automatic dispatch reports startup progress separately. You can withdraw pending handoffs.",
         "To revoke access, click “Revoke access” on the handoff page or in the archive and confirm. This leaves running tasks and automatic invitation settings unchanged."
       ],
@@ -567,12 +567,12 @@ window.StudioGuideContent={
       "group": "Rooms and daily life",
       "title": "Collect photos and change the view",
       "summary": "Keep a record of small milestones, change the view and choose a track for the workday.",
-      "keywords": "photos music volume weather scenery day night",
+      "keywords": "photos music volume weather scenery day night albums tracks previews Neon Night Shift Pixel Holiday",
       "steps": [
         "Open “More → Collection” for collectibles and the instant photo album. Group photos from breaks go here. Practice photos stay separate.",
         "Day and night follow your Mac’s clock. The weather starts clear. Buy light rain or falling snow in “Shop → Collections → Weather” and switch between weather options you own.",
         "Change the backdrop in “Shop → Collections → Views”. Your rooftop, workplace, lounge and Pixel City update together. Furniture stays in place. Changes during a demo affect only the demo floors.",
-        "Slow Train is available immediately. The shop offers more tracks. Click the music note at the top right to choose, preview or play a track and drag the slider for volume. Playback starts muted each time you launch the app."
+        "Click the music note at the top right to browse 10 instrumental loops on two albums. Slow Train is yours from the start. You can preview locked tracks for 12 seconds. Once you own all 5 tracks on Neon Night Shift, Vol. 1, you can use points to buy the 5 tracks on Pixel Holiday, Vol. 2. Drag the slider to adjust volume. Music starts off each time you open the app."
       ],
       "go": "cabinet",
       "goLabel": "Open Collection",
@@ -694,11 +694,11 @@ window.StudioGuideContent={
       "group": "Troubleshooting",
       "title": "Missing meetings or handoffs",
       "summary": "Check task monitoring, meeting eligibility and handoff receipts separately.",
-      "keywords": "missing meetings startup receipts",
+      "keywords": "missing meetings startup receipts neon_studio per-turn permission AGENTS.md",
       "steps": [
-        "In “Meetings → Auto-invites”, confirm the project is enabled, invitations are running and the initiator has eligible reviewers.",
-        "After enabling or updating a project, open a new main conversation in the original app to load the tools. Check the invited platform’s account and plugin.",
-        "Some tasks run independently. Check the assessment and its rationale. A grade of A, no available colleagues or a requirement to work independently will keep the task with the lead.",
+        "Tell the lead “Please use Neon Studio for a review.” In “Meetings → Auto-invites”, check the project is enabled and participating platforms are ready.",
+        "If a chat still calls Neon Studio every turn, reload the tools or start a new main chat in the original app. Update older Cindy plugins in Local Connections. Neon Studio updates recognized DeepSeek presets automatically. If it reports a conflict, check your customizations. Once Neon Studio detects the chat, you can request a review on the next turn.",
+        "After a review request, the lead works independently if the grade is A, no reviewers are available or you ask for independent work.",
         "After dispatch or handoff, check the receipt in “Project archive”. If startup is unconfirmed, check the destination app first. Use the pickup command shown for pending handoffs."
       ],
       "note": "A folder animation alone cannot confirm that work has started. Verify the receipt and the original app’s status.",
@@ -720,7 +720,8 @@ window.StudioGuideContent={
         "Neon Studio stores points, agent IDs, appearances, archive flags and decorations locally in ~/Library/Application Support/NeonStudio/.",
         "Project folders identify rooms. Folders with the same name stay separate. Moving or renaming a folder may create a new project.",
         "Neon Studio reads available chat text from the original platform when you open a conversation. The studio save isn’t a full chat backup. Clearing the source history may remove access.",
-        "Automatic invitations share redacted topics and discussion messages. Handoffs use your selected task and reference materials. Disable each feature in its own settings when you no longer need it."
+        "Reviews share redacted topics and discussion messages. Handoffs use your selected task and reference materials.",
+        "On launch, Neon Studio removes verified legacy AGENTS rules and preserves your edits. Quitting removes project connector registrations. Reopening restores authorized registrations. Reload tools in existing chats or start a new main chat."
       ],
       "note": "Switching display modes, closing details and leaving a replay preserve your real points and decorations.",
       "related": [

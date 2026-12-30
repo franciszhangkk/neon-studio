@@ -45,6 +45,40 @@ struct AntigravityDestination: Equatable {
     }
 }
 
+/// Electron localizes the navigation landmark and also exposes a breadcrumb
+/// landmark. Only the project sidebar contains the app's own Home link.
+enum AntigravitySidebar {
+    static func matches(name:String,subrole:String,hasHome:@autoclosure ()->Bool)->Bool {
+        if subrole=="AXLandmarkNavigation" {return hasHome()}
+        // Older versions expose a named group without a navigation subrole.
+        return subrole.isEmpty && ["Sidebar","边栏","侧边栏","側邊欄"].contains(name)
+    }
+
+    static func more(_ name:String)->Bool {
+        name.range(of:#"\A(?:再显示 [1-9][0-9]* 项|Show [1-9][0-9]* more(?: conversations?)?|Show more)\z"#,
+                   options:.regularExpression) != nil
+    }
+
+    static func collapsedToggle(name:String,expanded:Bool?)->Bool {
+        // “显示/隐藏侧边栏” controls the right-hand panel, not the chat list.
+        expanded==false && ["显示/隐藏边栏","Toggle Sidebar","Toggle sidebar","Show Sidebar"].contains(name)
+    }
+
+    // The sidebar virtualizes long lists. Visit the end of the rendered
+    // rows first, then work back to the start if the target is above us.
+    struct Scan {
+        private var descending=true
+        private var ends=Set<URL>(),starts=Set<URL>()
+
+        mutating func next(_ rows:[URL])->Int? {
+            guard let first=rows.first,let last=rows.last else {return nil}
+            if descending && ends.count<6 && ends.insert(last).inserted {return rows.count-1}
+            descending=false
+            return starts.count<8 && starts.insert(first).inserted ? 0:nil
+        }
+    }
+}
+
 struct AntigravityStop: Error {
     let reason:String
     let submitted:Bool

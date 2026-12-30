@@ -5,14 +5,87 @@ async function hostIdentityCases(){
  const vm=require('node:vm');
  const source=fs.readFileSync(path.join(__dirname,'../Discussion/deepseek_host.mjs'),'utf8')
   .replace(/^import .*;$/gm,'').replace(/export /g,'')
-  .replace("const script=fileURLToPath(new URL('deepseek_host.py',import.meta.url));","const script='unused-offline';");
+  .replace("const script=fileURLToPath(new URL('deepseek_host.py',import.meta.url));","");
+ const home=fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(),'neon-dsh-')));
+ try {
+ const root=path.join(home,'Library/Application Support/NeonStudio/CollaborationRuntime');
+ const resources=path.join(home,'霓虹 测试.app/Contents/Resources');
+ const script=path.join(home,'studio/deepseek_host.py'),python=path.join(resources,'Python/bin/python3');
+ const required=path.join(resources,'BundledPython.required'),helper=path.join(resources,'Discussion/deepseek_host.py');
+ const marker=path.join(root,'deepseek-runtime.json'),socket=path.join(root,'runtime.sock');
+ const identity={version:1,python,socketDevice:'42',socketInode:'9007199254740993'};
+ const socketInfo={isSocket:()=>true,nlink:1n,uid:BigInt(process.geteuid()),mode:0o600n,
+  dev:BigInt(identity.socketDevice),ino:BigInt(identity.socketInode)};
+ let listening=false,reads=0,spawns=0;
+ // Only the socket is synthetic. Marker, mode, links and package resources
+ // are real files in a disposable profile. Spawn always stops at the stub.
+ const fileSystem={...fs,lstatSync(file,options){
+  reads++;
+  if(file===socket && listening){assert.equal(options.bigint,true);return socketInfo}
+  return fs.lstatSync(file,options)
+ }};
+ function saveMarker(value=identity){
+  fs.writeFileSync(marker,typeof value==='string'?value:JSON.stringify(value),{mode:0o600});
+ }
+ for(const file of [script,python,required,helper]){
+  fs.mkdirSync(path.dirname(file),{recursive:true});
+  fs.writeFileSync(file,'',{mode:file===python?0o700:0o600});
+ }
  const toolset=new Map(),pastIdentity=new Error('offline boundary reached');
- let current='neon',open=true,boundaryReads=0,spawnOptions;
+ let current='neon',open=true,boundaryReads=0,spawnOptions,executable,argv,launchError='';
+ const posted=[];
+ function spawn(exe,args,options){
+  spawns++;executable=exe;argv=args;spawnOptions=options;
+  if(launchError==='sync')throw new Error('launch failed');
+  const child=new (require('node:events').EventEmitter)();
+  if(launchError==='no-pipes'){
+   queueMicrotask(()=>child.emit('error',new Error('pipes unavailable')));
+   return child;
+  }
+  child.stdout=new (require('node:stream').PassThrough)();
+  child.stdin=new (require('node:stream').Writable)({
+   write(body,encoding,done){
+    posted.push(JSON.parse(body.toString()));
+    child.stdout.end('{"status":"ok"}');
+    child.emit('close',0);
+    done();
+   }
+  });
+  return child
+ }
  const ctx={tools:{register:tool=>toolset.set(tool.name,tool)},
   agents:{turnBoundaryOf:()=>{boundaryReads++;return {openTurnStartSeq:open?1:null,lastTurn:1}}},
   agentPresets:{presetForSession:()=>current}};
- vm.runInNewContext(source+'\napply(ctx);',{ctx,defineTool:t=>t,homedir:()=>'/offline',
-  spawn:(_exe,_args,options)=>{spawnOptions=options;throw pastIdentity}});
+ vm.runInNewContext(source+'\napply(ctx);',{ctx,defineTool:t=>t,homedir:()=>home,
+  fs:fileSystem,path,Buffer,geteuid:()=>process.geteuid(),script,spawn});
+ assert.equal(reads,0);
+ assert.equal(toolset.size,3);
+ const main={agent:{session:{id:'main',header:{delegationDepth:0}}},signal:{throwIfAborted(){}}};
+ const offline=async()=>{
+  for(const tool of toolset.values())assert.match((await tool.execute({},main)).error,/未就绪/);
+  assert.equal(spawns,0);
+ };
+ await offline();
+ fs.mkdirSync(root,{recursive:true,mode:0o700});
+ saveMarker();await offline();
+ listening=true;fs.unlinkSync(marker);await offline();
+ for(const data of ['{',' '.repeat(8193),{...identity,version:2},{...identity,python:'/usr/bin/python3'},
+    {...identity,socketInode:'9007199254740992'},{...identity,socketDevice:'43'},
+    {...identity,socketDevice:42},JSON.stringify(identity).replace('{','{"version":2,')]){
+  saveMarker(data);await offline();
+ }
+ saveMarker();
+ fs.chmodSync(marker,0o644);await offline();fs.chmodSync(marker,0o600);
+ fs.chmodSync(root,0o755);await offline();fs.chmodSync(root,0o700);
+ socketInfo.mode=0o644n;await offline();socketInfo.mode=0o600n;
+ socketInfo.uid++;await offline();socketInfo.uid--;
+ fs.linkSync(marker,marker+'.copy');await offline();fs.unlinkSync(marker+'.copy');
+ for(const file of [marker,required,helper,python,script]){
+  fs.renameSync(file,file+'.saved');await offline();
+  fs.symlinkSync(file+'.saved',file);await offline();
+  fs.unlinkSync(file);fs.renameSync(file+'.saved',file);
+ }
+ fs.chmodSync(python,0o600);await offline();fs.chmodSync(python,0o700);
  const client=fs.readFileSync(path.join(__dirname,'../Discussion/collaboration_client.py'),'utf8');
  const ipcTimeoutMs=Number(client.match(/^TIMEOUT = (\d+)$/m)[1])*1000;
  for(const tool of toolset.values()){
@@ -22,9 +95,12 @@ async function hostIdentityCases(){
   current='neon';open=true;
   await assert.rejects(tool.execute({},exec),e=>e===pastIdentity);
   // Cross-process deadline ordering: an outer timeout must not hide the
-  // actual IPC result. The stub stops at spawn; no child or model is started.
+  // actual IPC result. The stub simulates stdio without launching a child.
   const signal={throwIfAborted(){}};
-  await assert.rejects(tool.execute({},{agent:{session},signal}),e=>e===pastIdentity);
+  assert.equal((await tool.execute({},{agent:{session},signal})).status,'ok');
+  assert.deepEqual(posted.at(-1).studioInstance,[identity.socketDevice,identity.socketInode]);
+  assert.equal(executable,python);
+  assert.deepEqual(Array.from(argv),['-I','-B',script]);
   assert.equal(spawnOptions.signal,signal);
   assert.ok(spawnOptions.timeout>ipcTimeoutMs);
   assert.ok(tool.timeoutMs>spawnOptions.timeout);
@@ -43,7 +119,34 @@ async function hostIdentityCases(){
   assert.match((await tool.execute({},exec)).error,/进行中的任务/);
   assert.match((await tool.execute({},{agent:null})).error,/主员工/);
  }
- console.log('PASS Harness current preset projection, switch-away, child and closed-turn admission, IPC deadline ordering; zero processes/models');
+ assert.equal(spawns,3);
+ // The same loaded preset survives a sleep/wake or a restart. A stale marker
+ // must never launch a helper, and the new marker applies to the next click.
+ open=true;
+ const status=toolset.get('discussion_status');
+ for(let i=0;i<5;i++){
+  listening=false;
+  assert.match((await status.execute({},main)).error,/未就绪/);
+  listening=true;
+  socketInfo.ino++;
+  assert.match((await status.execute({},main)).error,/未就绪/);
+  assert.equal(spawns,3+i);
+  saveMarker({...identity,socketInode:String(socketInfo.ino)});
+  assert.equal((await status.execute({},main)).status,'ok');
+  assert.deepEqual(posted.at(-1).studioInstance,[identity.socketDevice,String(socketInfo.ino)]);
+  assert.equal(spawns,4+i);
+ }
+ // Failed child setup may throw synchronously or emit error without creating
+ // any stdio streams. The next explicit call must still work in this session.
+ for(launchError of ['sync','no-pipes']){
+  assert.match((await status.execute({},main)).error,/未能启动|中断/);
+  assert.equal(posted.length,8);
+ }
+ launchError='';
+ assert.equal((await status.execute({},main)).status,'ok');
+ assert.equal(posted.length,9);
+ console.log('PASS Harness off/stale markers, bundled-only Python, current preset, child exclusion and deadlines; zero processes/models');
+ } finally { fs.rmSync(home,{recursive:true,force:true}); }
 }
 hostIdentityCases().catch(error=>{console.error(error);process.exitCode=1});
 {

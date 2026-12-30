@@ -587,7 +587,7 @@ window.studioHandoff=(()=>{
    put('#fileManualAccess',manualAccess(p));
    $('#fileParts').textContent=p.added.size&&p.text.trim()?' · '+p.added.size+' 份':'';
    const hint=summaryNeedsReview(p)?'请先核对并采用摘要，或选择「暂不使用」保留原资料。':!active?'本项目尚未允许手动交接与派工。可在上方授权，或只复制交接稿；开启自动邀请不会授予此许可。':!target?'请先选择接手人，再投递或开工。':!target.id?'备好交接单后，把领取指令粘贴到本项目的 '+platforms[target.source].title+' 新对话。':
-     '放到桌上后，下次开工时领取。有效期 24 小时。';
+     '放到桌上后，复制领取指令并粘贴到所选主对话。交接单 24 小时内有效。';
    const detail=full?'超出 '+(size-12000)+' 字节，请精简。':p.error||'';
    $('#fileHint').innerHTML=(detail?'<p class="gold" role="alert">'+esc(detail)+'</p>':'')+
      '<p>'+esc(hint)+'</p><p class="fileNotice">'+(sim?'模拟体验，不会投递或复制。':
@@ -646,10 +646,10 @@ window.studioHandoff=(()=>{
    hideSlip();slip={sim,studio:p.studio,ticket};
    const el=$('#handoffSlip');
    el.innerHTML=folder+'<span>'+(sim?'模拟 · ':'')+esc(p.to.id?p.to.name:platforms[p.to.source].title+' 新对话')+
-     ' · 待领取</span>'+(!sim&&!p.to.id?btn('handoffTicket','复制领取指令',ticket,'link'):'')+
+     ' · 待领取</span>'+(!sim?btn('handoffTicket','复制领取指令',ticket,'link'):'')+
      btn('filesRoom','查看回执',p.studio,'link')+btn('handoffHide',icon('close'),'','fileClose',false,'关闭回执提示');
    el.hidden=false;
-   if(!sim?.onboardingHandoff)slipTimer=setTimeout(hideSlip,p.to.id?12000:30000)
+   if(!sim?.onboardingHandoff)slipTimer=setTimeout(hideSlip,30000)
  }
  async function submit(p,copy){
    if(!p?.from||p.busy||permissionBusy()||(!copy&&!enabled(p.studio))||(!p.note.trim()&&!p.text.trim()))return;

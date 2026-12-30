@@ -197,7 +197,7 @@ def build(args):
     bundle, _ = read_scope(args.bundle)
     names=('StudioPython','StudioBook','StudioFloor','StudioMeetingGate','StudioLocalSocket','StudioGuest',
            'StudioCindyChannel','StudioCindyResult','StudioCindyGuest','StudioCollaboration',
-           'Cooperation','GeminiModels','Sources','CodexReader','Transcript','CindySource','DeepSeek','AntigravitySource','TaskFocus','Usage')
+           'Cooperation','GeminiModels','Sources','CodexIndex','CodexReader','Transcript','CindySource','DeepSeek','AntigravitySource','TaskFocus','Usage')
     command=['swiftc','-parse-as-library','-module-cache-path',str(REPO/'.build/Modules')]
     command += [str(REPO/'Demo/Native'/(name+'.swift')) for name in names]
     command += [str(HERE/'LiveCollaborationHarness.swift'),'-o',str(bundle/'Contents/MacOS/LiveCollaborationHarness')]

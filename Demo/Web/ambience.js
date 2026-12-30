@@ -18,6 +18,38 @@ const Ambience=(()=>{
    {id:'mountain',name:'云海雪岭',price:90,focus:.64,sun:.28,paint:mountain,animate:cableCars},
    {id:'orbit',name:'环星轨道',price:150,focus:.64,sun:.64,space:true,paint:orbit,animate:satellite}
  ].map(Object.freeze));
+ const musicAlbums=Object.freeze([
+   Object.freeze({
+     id:'album1',
+     title:'专辑一 · 霓虹夜班 Vol.1',
+     subtitle:'5 首纯器乐 · 工作室无缝循环母带',
+     requires:null,
+     comingSoon:false,
+     tracks:Object.freeze([
+       Object.freeze({id:'lofi',name:'缓行电车',price:30,trait:'轻鼓点 · 适合日常整理'}),
+       Object.freeze({id:'piano',name:'窗边素描',price:50,trait:'轻钢琴 · 适合阅读写作'}),
+       Object.freeze({id:'drift',name:'深空浮光',price:80,trait:'氛围长音 · 适合深度专注'}),
+       Object.freeze({id:'cafe',name:'手冲爵士',price:100,trait:'原声爵士三重奏 · 适合午后构思'}),
+       Object.freeze({id:'neon',name:'霓虹夜航',price:120,trait:'轻复古都市 · 适合深夜心流'})
+     ])
+   }),
+   Object.freeze({
+     id:'album2',
+     title:'专辑二 · 像素假日 Vol.2',
+     subtitle:'5 首生活场景纯器乐 · 集齐专辑一后解锁选购',
+     requires:'album1',
+     comingSoon:false,
+     tracks:Object.freeze([
+       Object.freeze({id:'rainy',name:'微雨书房',price:100,trait:'指弹吉他与暖铁琴 · 适合雨天阅读'}),
+       Object.freeze({id:'harbor',name:'晴海微风',price:120,trait:'轻巴萨诺瓦 · 适合海风放空'}),
+       Object.freeze({id:'arcade',name:'午后机厅',price:140,trait:'柔和像素律动 · 适合轻松提神'}),
+       Object.freeze({id:'onsen',name:'星夜足汤',price:160,trait:'暖琴与和风氛围 · 适合夜间舒缓'}),
+       Object.freeze({id:'dawn',name:'清晨天台',price:180,trait:'晨光室内乐 · 适合开启一天'})
+     ])
+   })
+ ]);
+ const musicTracks=Object.freeze(musicAlbums.flatMap(album=>album.tracks));
+ const musicById=new Map(musicTracks.map(item=>[item.id,item]));
  const byId=new Map(backdrops.map(scene=>[scene.id,scene]));
  const defaultBackdrop=backdrops[0].id;
  function selectedBackdrop(life){
@@ -464,7 +496,33 @@ const Ambience=(()=>{
    return {rate,left,right}
  }
  let context,track,bus,idNow='',serial=0,level=.42;
- const changed=()=>window.dispatchEvent(new Event('ambiencechange'));
+ let htmlAudio=null,previewFadeTimer=null,previewStopTimer=null,nativePending=null,nativeActive=false;
+ const changed=()=>typeof window!=='undefined'&&window.dispatchEvent(new Event('ambiencechange'));
+ const nativeBridge=()=>typeof window!=='undefined'?window.webkit?.messageHandlers?.office||null:null;
+ function sendNative(payload){
+   const host=nativeBridge();
+   if(!host)return false;
+   try{host.postMessage({action:'studioMusic',value:JSON.stringify(payload)});return true}catch{return false}
+ }
+ function settleNative(ok){
+   if(!nativePending)return;
+   const pending=nativePending;
+   nativePending=null;
+   clearTimeout(pending.timer);
+   pending.resolve(ok)
+ }
+ if(typeof window!=='undefined'){
+   window.studioMusicEvent=event=>{
+     if(!event||typeof event!=='object')return;
+     const sameSession=event.session===serial;
+     if(nativePending&&event.session===nativePending.session)settleNative(!!event.ok);
+     if(!sameSession)return;
+     if(!event.ok||event.ended){
+       nativeActive=false;
+       if(idNow){idNow='';changed()}
+     }
+   }
+ }
  async function prepare(id,session){
    // A utility window may be occluded as soon as the user returns to
    // work. WebKit throttles timers in that state, even for audible pages.
@@ -484,6 +542,14 @@ const Ambience=(()=>{
      channel.port1.close();channel.port2.close()
    }
  }
+ function stopHtmlAudio(){
+   clearTimeout(previewFadeTimer);clearTimeout(previewStopTimer);
+   previewFadeTimer=null;previewStopTimer=null;
+   if(!htmlAudio)return;
+   const audio=htmlAudio;htmlAudio=null;
+   audio.onended=null;audio.onerror=null;
+   try{audio.pause();audio.currentTime=0}catch{}
+ }
  function retire(){
    if(!track)return;
    const now=context.currentTime;
@@ -492,26 +558,95 @@ const Ambience=(()=>{
    track.stop(now+.14);track=null;bus=null
  }
  function stop(){
-   ++serial;retire();
+   ++serial;settleNative(false);retire();stopHtmlAudio();
+   if(nativeActive){nativeActive=false;sendNative({op:'stop'})}
    if(idNow){idNow='';changed()}
  }
  function volume(value){
    if(Number.isFinite(value)){
      level=Math.max(0,Math.min(1,value));
-     if(bus)bus.gain.setTargetAtTime(level,context.currentTime,.033)
+     if(bus)bus.gain.setTargetAtTime(level,context.currentTime,.033);
+     if(htmlAudio)htmlAudio.volume=level;
+     if(nativeActive)sendNative({op:'volume',volume:level})
    }
    return level
  }
+ async function playFile(id,preview,session){
+   if(typeof Audio!=='function')return false;
+   const audio=new Audio('../Music/'+id+'.m4a');
+   audio.loop=!preview;
+   audio.volume=level;
+   audio.preload='auto';
+   audio.onended=()=>{
+     if(htmlAudio===audio&&session===serial){
+       stopHtmlAudio();
+       if(idNow){idNow='';changed()}
+     }
+   };
+   try{
+     await audio.play();
+     if(session!==serial){
+       try{audio.pause()}catch{}
+       return false
+     }
+     htmlAudio=audio;
+     if(preview){
+       previewFadeTimer=setTimeout(()=>{
+         if(htmlAudio!==audio||session!==serial)return;
+         const startVol=audio.volume,steps=10;
+         let step=0;
+         const tick=()=>{
+           if(htmlAudio!==audio||session!==serial)return;
+           step++;
+           audio.volume=Math.max(0,startVol*(1-step/steps));
+           if(step<steps)previewFadeTimer=setTimeout(tick,50)
+         };
+         tick()
+       },11450);
+       previewStopTimer=setTimeout(()=>{
+         if(htmlAudio!==audio||session!==serial)return;
+         stopHtmlAudio();
+         if(idNow){idNow='';changed()}
+       },12000)
+     }
+     return true
+   }catch{
+     try{audio.pause()}catch{}
+     return false
+   }
+ }
  async function play(id,preview=false){
-   if(!['lofi','piano','drift'].includes(id))return false;
-   if(idNow===id&&track&&context.state==='running')return true;
+   if(!musicById.has(id))return false;
    const session=++serial;
+   settleNative(false);
+   retire();
+   stopHtmlAudio();
+   if(typeof RecordPlayer!=='undefined')RecordPlayer.mute();
+   idNow=id;changed();
+   if(nativeBridge()){
+     return new Promise(resolve=>{
+       const timer=setTimeout(()=>{
+         if(nativePending?.session===session){
+           nativePending=null;
+           resolve(session===serial&&idNow===id)
+         }
+       },2500);
+       nativePending={session,resolve,timer};
+       nativeActive=true;
+       if(!sendNative({op:'play',id,preview:!!preview,volume:level,session})){
+         nativeActive=false;
+         settleNative(false);
+         if(session===serial){idNow='';changed()}
+       }
+     })
+   }
+   // Standalone browser preview: prefer bundled .m4a tracks, fall back to synth.
+   if(await playFile(id,preview,session))return true;
+   if(session!==serial)return false;
+   const synthId=['lofi','piano','drift'].includes(id)?id:(['cafe','harbor','arcade'].includes(id)?'lofi':['rainy','dawn'].includes(id)?'piano':'drift');
    try{
      if(!context||context.state==='closed')context=new AudioContext();
      const opening=context.resume();
-     retire();
-     if(typeof RecordPlayer!=='undefined')RecordPlayer.mute();
-     idNow=id;changed();
      let timeout;
      try{
        await Promise.race([opening,new Promise((_,reject)=>{timeout=setTimeout(reject,3000)})])
@@ -519,7 +654,7 @@ const Ambience=(()=>{
      if(session!==serial)return false;
      // Yield to the animation loop and abort a superseded render before
      // allocating its Web Audio buffer. No background timers during play.
-     const result=await prepare(id,session);
+     const result=await prepare(synthId,session);
      if(!result||session!==serial)return false;
      const {rate,left,right}=result,buffer=context.createBuffer(2,left.length,rate);
      buffer.getChannelData(0).set(left);buffer.getChannelData(1).set(right);
@@ -546,7 +681,7 @@ const Ambience=(()=>{
    }
  }
  if(typeof window!=='undefined')window.addEventListener('pagehide',stop);
- return {backdrops,defaultBackdrop,selectedBackdrop,backdrop,play,stop,volume,get playing(){return idNow},
+ return {backdrops,defaultBackdrop,selectedBackdrop,backdrop,musicAlbums,musicTracks,play,stop,volume,get playing(){return idNow},
    ...(typeof module==='object'?{compose}:{})}
 })();
 if(typeof window!=='undefined')window.Ambience=Ambience;

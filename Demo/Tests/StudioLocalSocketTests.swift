@@ -99,7 +99,7 @@ import Darwin
         }
         // Use the production Python connector against this native listener.
         // The listener is synthetic and never dispatches to an AI provider.
-        do {
+        func checkPythonClient(_ directory:URL) throws {
             let python=Process()
             let module=URL(fileURLWithPath:#filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Discussion").path
             python.executableURL=URL(fileURLWithPath:"/usr/bin/python3")
@@ -111,10 +111,34 @@ import Darwin
             import collaboration_client as client
             client.ROOT=Path(sys.argv[1])
             client.TIMEOUT=2
+            assert client.active_instance() is not None
             assert client.request('synthetic',{},project=sys.argv[1],host='codex')=='handled'
-            """,root.path,module]
+            """,directory.path,module]
             try python.run();python.waitUntilExit()
             try check(python.terminationStatus==0,"Production Python client must interoperate with the native listener")
+        }
+        try checkPythonClient(root)
+        do {
+            let long=root.appendingPathComponent(String(repeating:"中文用户名",count:7))
+                .appendingPathComponent("Library/Application Support/NeonStudio/CollaborationRuntime")
+            let socket=long.appendingPathComponent("runtime.sock")
+            try check(socket.path.utf8.count>=104)
+            let original=fm.currentDirectoryPath
+            let listener=StudioLocalSocket()
+            listener.handler={_ in ["ok":true,"text":"handled"]}
+            defer {listener.stop()}
+            for _ in 0..<2 {
+                try check(listener.start(directory:long,epoch:UUID().uuidString),"Long UTF-8 path must bind")
+                try check(fm.currentDirectoryPath==original)
+                try check(fm.fileExists(atPath:socket.path))
+                try check(!StudioLocalSocket().start(directory:long,epoch:UUID().uuidString))
+                try checkPythonClient(long)
+                listener.stop()
+                try check(!fm.fileExists(atPath:socket.path))
+            }
+            try Data("preserve".utf8).write(to:socket)
+            try check(!listener.start(directory:long,epoch:UUID().uuidString))
+            try check(String(contentsOf:socket,encoding:.utf8)=="preserve")
         }
         // A second App may not unlink or take over a live listener.
         do {

@@ -133,6 +133,7 @@ class HostTests(unittest.TestCase):
         notes = self.folder / 'private' / 'Discussions'
         with patch.object(setup_project, 'ROOT', self.folder / 'private' / 'Cooperation'), \
                 patch.object(discuss, 'STORE', notes), \
+                patch.object(collaboration_client, 'active_instance', return_value=(1, 2)), \
                 patch.object(collaboration_client, 'request', return_value='{"grade":"C"}') as relay, \
                 patch.object(discuss.codex_guest, 'ask', return_value='建议先考虑恢复成本。') as codex, \
                 patch.object(discuss, 'cindy_ask', return_value='建议加入撤回操作。') as cindy:
@@ -143,7 +144,7 @@ class HostTests(unittest.TestCase):
             owner = argv[argv.index('--host') + 1]
             registration = argv[argv.index('--registration') + 1]
             self.assertEqual(owner, 'gemini')
-            self.assertTrue(server['tools']['ask_colleague']['eager'])
+            self.assertNotIn('tools', server)  # No forced eager tool exposure.
 
             def rpc(args, meta=self.meta, name='ask_colleague'):
                 params = dict(name=name, arguments=args, _meta=meta)

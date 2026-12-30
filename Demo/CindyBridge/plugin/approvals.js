@@ -7,7 +7,7 @@ function createApprovalHandler() {
     'did-approval-end', 'did-user-input-start', 'did-user-input-end']);
   let dirty = false, writing = false, droppedAt = 0;
   const fresh = () => ({
-    startedAt: 0, endedAt: 0, reason: '', askedAt: 0, resolvedAt: 0,
+    startedAt: 0, previousStart: 0, endedAt: 0, reason: '', askedAt: 0, resolvedAt: 0,
     approval: new Set(), input: new Set()
   });
 
@@ -56,19 +56,22 @@ function createApprovalHandler() {
     const s = sessions.get(id) || fresh();
 
     if (msg.name === 'did-turn-start') {
-      if (s.startedAt && at <= s.startedAt) return;
+      if (at <= s.startedAt || at < s.endedAt) return;
+      s.previousStart = s.startedAt;
       s.startedAt = at;
       s.endedAt = s.resolvedAt = 0;
       s.reason = '';
       if (!s.approval.size && !s.input.size) s.askedAt = 0;
     } else if (msg.name === 'did-turn-end') {
-      const start = msg.data.turnStartedAt;
-      if (Number.isSafeInteger(start) && start > 0 && start <= at) {
-        if (s.startedAt && start + 1000 < s.startedAt) return;
-        s.startedAt = start;
-      }
       if (at < s.startedAt || at < s.endedAt) return;
       if (!['completed', 'interrupted', 'error'].includes(msg.data.endReason)) return;
+      const start = msg.data.turnStartedAt;
+      if (Number.isSafeInteger(start) && start > 0 && start <= at) {
+        // Keep the one-second timing tolerance, but never let a known older
+        // turn close a fast follow-up. Validate before changing the next snapshot.
+        if (start <= s.previousStart || start + 1000 < s.startedAt) return;
+        s.startedAt = start;
+      }
       s.endedAt = at;
       s.reason = msg.data.endReason;
       // A plan review can start *after* the end of its generating turn.

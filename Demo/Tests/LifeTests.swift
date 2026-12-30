@@ -41,7 +41,8 @@ import Foundation
 
         var book=StudioBook()
         var prices=["tux":40,"cream":60,"smoke":80,"calico":110,"snowball":140,"tabby":180,"lihua":200,"maine":220,"cindy":240,
-                    "rain":30,"snow":60,"lofi":30,"piano":50,"drift":80]
+                    "rain":30,"snow":60,"lofi":30,"piano":50,"drift":80,"cafe":100,"neon":120,
+                    "rainy":100,"harbor":120,"arcade":140,"onsen":160,"dawn":180]
         for item in StudioBook.backdrops.dropFirst() {
             precondition(item.price>0 && prices[item.id]==nil)
             prices[item.id]=item.price
@@ -78,17 +79,27 @@ import Foundation
         precondition(book.storyAction(#"{"op":"advance","chapter":1,"step":1,"choice":"cafe"}"#,at:1) == .updated)
         precondition(book.updateLeisure("cat") == .updated && array(book,"roof")==["orange"])
         precondition(book.lifeChange(change("roof","snowball")) == .locked)
-        for (id,price) in prices {
+        // Album 2 tracks stay strictly locked until all 5 Album 1 tracks are owned.
+        let album2Tracks=["rainy","harbor","arcade","onsen","dawn"]
+        for id in album2Tracks {
+            precondition(book.lifeChange(change("buy",id,prices[id])) == .locked, "Album 2 track bought early: \(id)")
+        }
+        let orderedKeys=prices.keys.filter { !album2Tracks.contains($0) }.sorted() + album2Tracks
+        for id in orderedKeys {
+            let price=prices[id]!
             let quote=change("buy",id,price)
             if !array(book,"owned").contains(id) {
                 let before=book.credits
-                precondition(book.lifeChange(quote) == .updated && book.credits==before-price)
+                precondition(book.lifeChange(quote) == .updated && book.credits==before-price, "Buy failed: \(id)")
             }
             precondition(book.lifeChange(quote) == .unchanged)
         }
         precondition(book.credits==0 && Set(array(book,"owned"))==Set(prices.keys).union(["orange"]))
+        let albums=life(book)["albums"] as! [Object]
+        precondition(albums.count==2 && albums[0]["id"] as? String=="album1" && albums[0]["complete"] as? Bool==true && albums[0]["owned"] as? Int==5 && albums[0]["total"] as? Int==5)
+        precondition(albums[1]["id"] as? String=="album2" && albums[1]["unlocked"] as? Bool==true && albums[1]["complete"] as? Bool==true && albums[1]["owned"] as? Int==5 && albums[1]["total"] as? Int==5 && albums[1]["comingSoon"] as? Bool==false)
         for (op,ids) in [("weather",["rain","clear","snow"]),("backdrop",StudioBook.backdrops.dropFirst().map(\.id)+["city","sea"]),
-                         ("music",["piano","","drift","lofi"])] {
+                         ("music",["piano","","drift","lofi","cafe","neon","rainy","harbor","arcade","onsen","dawn"])] {
             for id in ids {
                 precondition(book.lifeChange(change(op,id)) == .updated)
                 precondition(life(book)[op] as? String==id && book.lifeChange(change(op,id)) == .unchanged)
@@ -125,7 +136,9 @@ import Foundation
         let repaired=try StudioBook.load(url)
         precondition(array(repaired,"roof")==["orange","smoke","snowball"] && array(repaired,"work")==["tux"])
         precondition(repaired.weather=="clear" && life(repaired)["music"] as? String=="lofi" && life(repaired)["backdrop"] as? String=="city")
-        print("PASS six distinct residents, atomic capacity checks, storage, persistent choices and damaged fields")
+        let partialAlbums=life(repaired)["albums"] as! [Object]
+        precondition(partialAlbums[0]["owned"] as? Int==1 && partialAlbums[0]["complete"] as? Bool==false && partialAlbums[1]["unlocked"] as? Bool==false)
+        print("PASS six distinct residents, atomic capacity checks, storage, persistent choices, album unlock gating and damaged fields")
 
         var roof=StudioBook()
         roof.credits=400

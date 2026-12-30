@@ -52,7 +52,7 @@ def check(request):
             isinstance(value, str) and re.fullmatch(r'[a-zA-Z0-9_-]{1,128}', value) for value in metadata):
         raise ValueError('invalid turn metadata')
     project = collaboration_policy.canonical_project(request['project'])
-    setup_project.require_registered(project)
+    setup_project.require_registered(project, active=True)
     policy = collaboration_policy.require_allowed(project, request['host'])
     result = dict(policy=policy)
     if name == 'discussion_status':
@@ -75,7 +75,7 @@ def check(request):
         if set(args) != {'conclusion'}:
             raise ValueError('invalid conclusion')
         conclusion = discuss.clean(args['conclusion'], 800)
-        if conclusion.startswith(('@handoff', '@grade')):
+        if conclusion.startswith(('@handoff', '@inbox', '@grade')):
             raise ValueError('local compatibility command was not normalized')
         result['conclusion'] = conclusion
     return result

@@ -77,8 +77,8 @@ const meetingStrategy=(()=>{
     if(!a||!titles[a.grade]){
        const projects=settings().collaboration?.projects;
        const enabled=projects?.some(item=>item.active&&item.studio===p.studio);
-       const why=d||!busy(p)?'本轮无判定记录':projects&&!enabled?'项目未启用自动邀请':'等待主员工上报';
-       return '<div class="ms-muted">会议判定 · 待判断　'+why+'</div>'
+       const why=d||!busy(p)?'本轮无判定记录':projects&&!enabled?'项目未启用自动邀请':'本轮未发起复核';
+       return '<div class="ms-muted">跨平台复核 · '+why+'</div>'
     }
     const sent=d?discussionGuests(d).filter(g=>d.messages?.some(m=>m.speaker===g)):[];
     let result=d?(d.state==='asking'?'正在请 '+guestName(d)+' 复核':d.state==='failed'?'邀请未完成':sent.length?'已听取 '+sent.map(meetingName).join('、')+' 的意见':'会议已结束'):

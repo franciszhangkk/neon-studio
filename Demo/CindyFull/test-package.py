@@ -10,7 +10,7 @@ from zipfile import ZipFile
 
 root = Path(__file__).resolve().parents[2]
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--report', type=Path, default=root / '发布包/Cindy完整插件验证版/1.8.13/package-report.json')
+parser.add_argument('--report', type=Path, default=root / '发布包/Cindy完整插件验证版/1.8.15/package-report.json')
 parser.add_argument('--candidate', type=Path, default=root / '.build/StudioPluginCandidate.app')
 args = parser.parse_args()
 report = json.loads(args.report.read_text())
@@ -43,6 +43,9 @@ with tempfile.TemporaryDirectory(prefix='neon plugin relocated ') as temp:
     assert info['CFBundleShortVersionString'] == manifest['version']
     assert json.loads((target / 'runtime.json').read_text())['appVersion'] == manifest['version']
     resources = app / 'Contents/Resources'
+    tracks = {f.name: f.read_bytes() for f in (root / 'Demo/Music').glob('*.m4a')}
+    assert len(tracks) == 10
+    assert tracks == {f.name: f.read_bytes() for f in (resources / 'Music').glob('*.m4a')}
     for locale, prefix in [('zh-Hans', ''), ('en', 'en-')]:
         assert (resources / (locale + '.lproj') / 'InfoPlist.strings').is_file()
         for name in ['index.html', 'desktop.html', 'desktopCat.html', 'desktopControls.js', 'desktopRoster.js']:

@@ -22,6 +22,16 @@ import Foundation
         precondition(presentation["step"] as? String == "读取文件")
         let unavailable = "无法连接本机 DeepSeek，请检查 Harness 安装、登录和工作室预设。"
         let cases = [
+            "连接器配置已更改或项目不可访问。已保留无法核对的内容，请检查项目设置并重载原应用。",
+            "未能安全清理旧 AGENTS 协作规则，已保留有冲突的文件。请检查项目访问权限或自定义内容，工作室将在下次启动时重试。",
+            "旧 DeepSeek 预设无法安全核对，已保留原件。请检查自定义内容。",
+            "工作室协作服务尚未就绪，未修改项目。",
+            "旧 DeepSeek 预设未能安全更新，请检查自定义内容并重装预设。",
+            "正在准备项目连接器，基础监控正常工作。",
+            "项目连接器未就绪，请检查项目设置并重新打开工作室。基础监控正常工作。",
+            "项目配置已更改，已停止自动恢复连接器。请检查项目设置，按需重新安装。",
+            "工作室正在使用项目连接器，未执行迁移。",
+            "项目设置正忙，请稍后重试。",
             "已有同名 Codex 工具或内联设置，保留原配置。",
             "已有同名 Antigravity 工具，已保留原配置。",
             "无法更新项目配置，请检查文件格式、位置和访问权限。",
@@ -42,6 +52,18 @@ import Foundation
             precondition(!error.isEmpty && (useEnglish ? error.range(of:#"\p{Han}"#,options:.regularExpression) == nil : error == message))
             precondition(result["text"] as? String == message && result["details"] as? String == message)
         }
+        let grouped = [cases[1],cases[0]].joined(separator:" ")
+        let unknown = grouped + "。 用户的备注"
+        let projects = [["name":cases[0], "migrationError":grouped], ["migrationError":unknown]]
+        let collaboration = StudioLanguage.collaborationPresentation([
+            "projects":projects, "runtimeMessage":cases[5], "message":cases[4], "name":cases[1]])
+        let labels = collaboration["projects"] as! [[String:Any]]
+        precondition(labels[0]["migrationError"] as? String == [cases[1],cases[0]].map(StudioLanguage.notice).joined(separator:" "))
+        precondition(labels[1]["migrationError"] as? String == unknown)
+        precondition(labels[0]["name"] as? String == cases[0])
+        precondition(collaboration["message"] as? String == StudioLanguage.notice(cases[4]))
+        precondition(collaboration["runtimeMessage"] as? String == StudioLanguage.notice(cases[5]))
+        precondition(collaboration["name"] as? String == cases[1])
         for suffix in [" [DS:inspect-before:missing-file]", " [DS:session-directory:timeout]", " [DS:request:unavailable]"] {
             precondition(StudioLanguage.notice(unavailable + suffix) == StudioLanguage.notice(unavailable) + suffix)
         }

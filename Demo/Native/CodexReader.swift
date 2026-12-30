@@ -42,11 +42,9 @@ final class CodexReader {
     }
 
     private func sources() throws -> [Source] {
-        let file = home.appendingPathComponent("state_5.sqlite")
         var db: OpaquePointer?
-        let result = sqlite3_open_v2(file.path, &db, SQLITE_OPEN_READONLY, nil)
         defer { sqlite3_close(db) }
-        guard result == SQLITE_OK else { throw Failure.index }
+        guard let index=CodexIndex(home:home),index.open(&db) else { throw Failure.index }
         sqlite3_busy_timeout(db, 250)
         let sql = """
             SELECT t.id, IFNULL(e.parent_thread_id,''), t.rollout_path, t.updated_at, t.cwd
@@ -73,7 +71,9 @@ final class CodexReader {
                 let id = column(0)
                 guard UUID(uuidString: id) != nil else { continue }
                 rows.append(Source(id: id, parent: column(1), path: column(2), folder: column(4), updated: sqlite3_column_double(stmt, 3)))
-            case SQLITE_DONE: return rows
+            case SQLITE_DONE:
+                guard index.consistent else {throw Failure.index}
+                return rows
             default: throw Failure.index
             }
         }
@@ -245,7 +245,10 @@ final class CodexReader {
                 return
             case .lifecycle(let payload): e = payload
             }
-            guard let key = e.turn_id, !key.isEmpty else { return }
+            // A legacy desktop user_message may omit the turn. The reader
+            // admits this only for the main thread's ordered event stream.
+            let key = e.turn_id ?? (e.type == "user_message" ? id : "")
+            guard !key.isEmpty else { return }
             if e.type == "task_started" {
                 guard key != id, time >= at else { return }
                 self = Turn(id: key, root: e.root_turn_id ?? "", start: time)
@@ -253,7 +256,15 @@ final class CodexReader {
                 return
             }
             guard key == id, time >= at, state == "working" else { return }
-            if e.type=="user_message" || (e.type=="item_completed" && e.item?.type=="UserMessage") {userAt=time}
+            if e.type=="user_message" || (e.type=="item_completed" && e.item?.type=="UserMessage") {
+                userAt = time
+                guard questionAt != nil || blocking == .input else { return }
+                questionAt = nil
+                questionID = nil
+                guard blocking != .approval else { return }
+                record("working", "已收到你的回答", time)
+                return
+            }
             switch e.type {
             case "task_complete":
                 // Current rollouts omit status on a successful task_complete.
@@ -269,7 +280,11 @@ final class CodexReader {
             // Internal guardian reviews do not imply user interaction.
             case "exec_approval_request", "apply_patch_approval_request", "request_permissions":
                 block(.approval, time)
-            case "request_user_input": block(.input, time)
+            case "request_user_input":
+                // A newer input request supersedes the previous async card.
+                questionAt = nil
+                questionID = nil
+                block(.input, time)
             case "item_completed":
                 guard let item = e.item else { return }
                 if let call = item.completedCall { appAccess.removeValue(forKey:call) }
@@ -280,12 +295,6 @@ final class CodexReader {
                     questionID = item.questionID
                     guard blocking != .approval else { return }
                     step = Request.input.label
-                case "UserMessage":
-                    guard questionAt != nil || blocking == .input else { return }
-                    questionAt = nil
-                    questionID = nil
-                    guard blocking != .approval else { return }
-                    step = "已收到你的回答"
                 case "AgentMessage": step = "更新了任务进展"
                 case "Reasoning": step = "分析任务"
                 case "CommandExecution": step = "执行了本地命令"
@@ -380,7 +389,7 @@ final class CodexReader {
             guard line.prefix(256).range(of: marker) != nil || line.suffix(256).range(of: marker) != nil,
                   let event = try? decoder.decode(Envelope.self, from: line), event.type == "event_msg",
                   event.payload.thread_id == nil || event.payload.thread_id == source.id,
-                  event.payload.turn_id != nil,
+                  event.payload.turn_id != nil || (source.parent.isEmpty && event.payload.type=="user_message"),
                   let date = fractional.date(from: event.timestamp) ?? whole.date(from: event.timestamp)
                 else { return false }
             events.append((.lifecycle(event.payload), date.timeIntervalSince1970))

@@ -132,8 +132,7 @@ struct TranscriptReader {
         guard UUID(uuidString: id) != nil else { throw Failure.unavailable }
         var db: OpaquePointer?
         defer { sqlite3_close(db) }
-        let dbPath = home.appendingPathComponent("state_5.sqlite").path
-        guard sqlite3_open_v2(dbPath, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else {
+        guard let index=CodexIndex(home:home),index.open(&db) else {
             throw Failure.unavailable
         }
         sqlite3_busy_timeout(db, 250)
@@ -150,7 +149,7 @@ struct TranscriptReader {
               sqlite3_bind_text(stmt,1,project,-1,copy) == SQLITE_OK,
               sqlite3_bind_text(stmt,2,id,-1,copy) == SQLITE_OK,
               sqlite3_bind_int(stmt,3,allProjects ? 1 : 0) == SQLITE_OK,
-              sqlite3_step(stmt) == SQLITE_ROW, let raw = sqlite3_column_text(stmt,0)
+              sqlite3_step(stmt) == SQLITE_ROW, index.consistent, let raw = sqlite3_column_text(stmt,0)
         else { throw Failure.unavailable }
         let name = sqlite3_column_text(stmt,1).map { String(cString:$0) } ?? ""
         let source = sqlite3_column_text(stmt,2).map { String(cString:$0) }

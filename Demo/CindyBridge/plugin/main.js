@@ -40,7 +40,7 @@
     publishing = true;
     try {
       await write('heartbeat.json', { version: 1, connectorVersion: 2, guestNativeRequired: true, at: now(), ...responder.diagnostics(),
-        ...(initiator ? { initiator: true } : {}), ...(dispatch ? {dispatch:true,summarySupplement:true} : {}) });
+        ...(initiator ? { initiator: true, listenerRequired: true } : {}), ...(dispatch ? {dispatch:true,summarySupplement:true} : {}) });
     } catch (_) {
       // The bridge treats stale heartbeats as offline. Never log message data.
     } finally {

@@ -31,6 +31,8 @@ swiftc -target "$(uname -m)-apple-macos14.0" -module-cache-path .build/Modules "
 cp .build/StudioHost "$contents/MacOS/.Studio-$$"
 mv -f "$contents/MacOS/.Studio-$$" "$contents/MacOS/Studio"
 cp Demo/Web/* "$contents/Resources/Web/"
+mkdir -p "$contents/Resources/Music"
+cp Demo/Music/*.m4a "$contents/Resources/Music/"
 node scripts/localize.cjs "$contents/Resources/Web"
 if [[ "${1:-}" != "--smoke" ]]; then
   mkdir -p "$contents/Resources/"{en,zh-Hans}.lproj
@@ -57,7 +59,8 @@ cp Demo/DeepSeek启动.command Demo/Antigravity登录.command Demo/Codex审批�
 mkdir -p "$contents/Resources/Discussion"
 cp Demo/Discussion/deepseek.cjs "$contents/Resources/Discussion/"
 cp Demo/Discussion/{discuss,handoffs,replies,gemini,codex_guest,dispatch_io,dispatch_approvals,codex_dispatch,deepseek_dispatch,cindy_dispatch,cindy_receipt,cindy_host,antigravity_host,antigravity_dispatch,setup_project}.py "$contents/Resources/Discussion/"
-cp Demo/Discussion/{project_registry,collaboration_policy}.py "$contents/Resources/Discussion/"
+cp Demo/Discussion/{project_registry,collaboration_policy,connector_session,preset_cleanup}.py "$contents/Resources/Discussion/"
+cp Demo/Discussion/deepseek_host.{py,mjs} "$contents/Resources/Discussion/"
 cp Demo/Discussion/{collaboration_client,collaboration_context}.py "$contents/Resources/Discussion/"
 cp Demo/Discussion/handoff_summary.{py,json} "$contents/Resources/Discussion/"
 cp Demo/Discussion/codex_desktop_{relay,approvals}.py "$contents/Resources/Discussion/"
@@ -72,8 +75,8 @@ cat > "$contents/Info.plist" <<'PLIST'
 <key>CFBundleName</key><string>霓虹工作室</string>
 <key>CFBundleDisplayName</key><string>霓虹工作室</string>
 <key>CFBundleExecutable</key><string>Studio</string>
-<key>CFBundleVersion</key><string>27</string>
-<key>CFBundleShortVersionString</key><string>1.8.13</string>
+<key>CFBundleVersion</key><string>29</string>
+<key>CFBundleShortVersionString</key><string>1.8.15</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>LSMultipleInstancesProhibited</key><true/>

@@ -3,6 +3,85 @@ import CoreFoundation
 
 /// Keep absolute project paths native. Web actions carry opaque IDs only.
 enum Cooperation {
+    // Only an explicitly installed connector is put back while the GUI is
+    // running. The pipe has one writer, so even SIGKILL of the GUI causes
+    // EOF in the cleanup worker. Never keep a background launch service.
+    final class ConnectorSession {
+        private var process:Process?
+        private var writer:FileHandle?
+
+        private(set) var ready=false
+        private(set) var starting=false
+        var changed:(()->Void)?
+
+        // State transitions run on the main queue. A successful spawn does
+        // not imply that the worker has acquired its locks or restored files.
+        func start() {
+            #if STUDIO_E2E || STUDIO_TEST || COLLABORATION_TEST
+            ready=true
+            #else
+            if process?.isRunning == true {
+                // Resume may bind a new listening socket. Refresh the local
+                // runtime hint without reinstalling or reauthorizing anything.
+                do {try writer?.write(contentsOf:Data([1]))} catch {failed()}
+                return
+            }
+            ready=false
+            guard let script=Cooperation.tool("connector_session") else {failed();return}
+            let worker=Process(),input=Pipe(),output=Pipe()
+            worker.executableURL=StudioPython.runtime()
+            worker.arguments=["-I","-B",script.path]
+            worker.standardInput=input
+            guard fcntl(input.fileHandleForWriting.fileDescriptor,F_SETNOSIGPIPE,1)==0 else {
+                failed();return
+            }
+            worker.standardOutput=output
+            worker.standardError=FileHandle.nullDevice
+            worker.terminationHandler={ [weak self] finished in
+                DispatchQueue.main.async { [weak self] in
+                    guard let self,self.process === finished else {return}
+                    self.failed()
+                }
+            }
+            do {
+                try worker.run()
+                writer=input.fileHandleForWriting
+                process=worker
+                starting=true
+                DispatchQueue.global(qos:.utility).async { [weak self] in
+                    let signal=output.fileHandleForReading.readData(ofLength:6)
+                    DispatchQueue.main.async { [weak self] in
+                        guard let self,self.process === worker else {return}
+                        guard worker.isRunning,signal==Data("ready\n".utf8) else {self.failed();return}
+                        self.starting=false
+                        self.ready=true
+                        self.changed?()
+                    }
+                }
+            } catch {try? input.fileHandleForWriting.close();failed()}
+            #endif
+        }
+
+        private func failed() {
+            ready=false;starting=false
+            try? writer?.close()
+            writer=nil;process=nil
+            changed?()
+        }
+
+        func stop() {
+            ready=false;starting=false
+            guard let worker=process else {return}
+            try? writer?.close()
+            writer=nil
+            process=nil
+            // Normal quit waits briefly for local writes. A slow removable
+            // drive must not prevent quitting or kill the worker mid-restore.
+            let deadline=ProcessInfo.processInfo.systemUptime+1.5
+            while worker.isRunning && ProcessInfo.processInfo.systemUptime<deadline {usleep(10_000)}
+        }
+    }
+
     struct ManualStatus {
         let id:String
         let revision:Int
@@ -90,7 +169,7 @@ enum Cooperation {
         run("setup_project",args:["manual",path],
             input:["manualAllowed":allowed,"expectedRevision":expectedRevision,"expectedProjectID":expectedProjectID])
     }
-    static func run(_ name:String, args:[String]=[],input:[String:Any]?=nil) -> String {
+    static func run(_ name:String, args:[String]=[],input:[String:Any]?=nil,listenerEpoch:String?=nil,warning:((String)->Void)?=nil) -> String {
         let failure=StudioPython.requiresBundledRuntime
             ? "协作组件不可用，请重新安装或更新霓虹工作室插件。"
             : "未能运行协作服务，请检查本机 Python 3 和项目目录权限。"
@@ -104,6 +183,11 @@ enum Cooperation {
         } else {bytes=nil;task.standardInput=FileHandle.nullDevice}
         task.executableURL=StudioPython.runtime()
         task.arguments=["-I","-B",script.path]+args
+        if name=="cindy_host",let listenerEpoch {
+            var environment=ProcessInfo.processInfo.environment
+            environment["NEON_CINDY_LISTENER"]=listenerEpoch
+            task.environment=environment
+        }
         task.standardOutput=out
         task.standardError=FileHandle.nullDevice
         do {try task.run()} catch {return failure}
@@ -118,7 +202,11 @@ enum Cooperation {
         }
         let data=out.fileHandleForReading.readDataToEndOfFile()
         task.waitUntilExit()
-        if task.terminationStatus==0 {return ""}
+        if task.terminationStatus==0 {
+            if let warning,let body=try? JSONSerialization.jsonObject(with:data) as? [String:Any],
+               let message=body["warning"] as? String {warning(message)}
+            return ""
+        }
         return (try? JSONSerialization.jsonObject(with:data) as? [String:Any])?["error"] as? String ?? failure
     }
 }

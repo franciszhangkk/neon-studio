@@ -1,5 +1,6 @@
 """Single-shot private IPC to the owning App. No executable queue or fallback."""
 import ctypes
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -14,6 +15,7 @@ ROOT = Path.home() / 'Library/Application Support/NeonStudio/CollaborationRuntim
 PROTOCOL = 1
 MAX_PACKET = 131072
 TIMEOUT = 115
+HANDSHAKE_TIMEOUT = 1
 UNAVAILABLE = '工作室协作服务不可用或本次连接已失效。本次未重试，请独立继续并查看工作室状态。'
 
 
@@ -60,6 +62,31 @@ def _validate_path():
     return path, (info.st_dev, info.st_ino)
 
 
+def active_instance():
+    """Cheap liveness hint, never permission. No task reads, probe IPC or startup.
+
+    StudioLocalSocket holds this exclusive lock for the listener's lifetime.
+    A crash may leave the socket path, but the kernel releases the lock.
+    """
+    try:
+        _, identity = _validate_path()
+        fd = os.open(ROOT / 'owner.lock', os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        try:
+            info = os.fstat(fd)
+            if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid()
+                    or info.st_nlink != 1 or stat.S_IMODE(info.st_mode) != 0o600 or info.st_size):
+                return None
+            try:
+                fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
+            except BlockingIOError:
+                return identity
+        finally:
+            os.close(fd)
+    except (OSError, RuntimeError, ValueError):
+        pass
+    return None
+
+
 def _connect(sock, path):
     if len(os.fsencode(path)) < 104:
         sock.connect(str(path))
@@ -98,11 +125,13 @@ def request(name, args, *, project, host, thread=None, turn=None):
     try:
         path, identity = _validate_path()
         with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
-            sock.settimeout(TIMEOUT)
+            # Only a submitted request may wait for a human or a model.
+            handshake_deadline = min(deadline, time.monotonic() + HANDSHAKE_TIMEOUT)
+            sock.settimeout(HANDSHAKE_TIMEOUT)
             _connect(sock, path)
             if _peer_uid(sock) != os.geteuid() or _validate_path()[1] != identity:
                 raise ValueError('runtime replaced')
-            hello = _read(sock, deadline)
+            hello = _read(sock, handshake_deadline)
             if (not isinstance(hello, dict) or set(hello) != {'protocol', 'epoch'}
                     or type(hello['protocol']) is not int or hello['protocol'] != PROTOCOL
                     or not _uuid(hello['epoch'])):
@@ -114,6 +143,7 @@ def request(name, args, *, project, host, thread=None, turn=None):
             data = json.dumps(packet, ensure_ascii=False, allow_nan=False).encode() + b'\n'
             if len(data) > MAX_PACKET:
                 raise ValueError('oversized request')
+            sock.settimeout(TIMEOUT)
             sock.sendall(data)
             response = _read(sock, deadline)
             if (not isinstance(response, dict) or type(response.get('protocol')) is not int

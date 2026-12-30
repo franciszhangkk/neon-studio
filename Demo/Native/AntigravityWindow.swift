@@ -63,20 +63,34 @@ final class AntigravityDesktop: AntigravityWindow, AntigravityNavigator {
     }
     private func enabled(_ e:AX)->Bool { value(e,kAXEnabledAttribute) as? Bool == true }
 
+    private func isSidebar(_ group:AX)->Bool {
+        AntigravitySidebar.matches(name:label(group),subrole:string(group,kAXSubroleAttribute) ?? "",
+            hasHome:children(group).contains { child in
+                guard self.role(child)=="AXLink",let url=self.address(child) else {return false}
+                return url.port==self.port && url.path=="/" && url.query==nil
+            })
+    }
+
     // Search structural containers only. Never fetch a transcript's AXValue.
-    private func find(_ start:AX,role wanted:String,depth:Int,
+    private func find(_ start:AX,role wanted:String,depth:Int,shallowest:Bool=false,
                       where test:(AX)->Bool={_ in true}) throws ->[AX] {
         var queue=[(start,0)],cursor=0,hits=[AX]()
+        var limit=depth
         while cursor<queue.count {
             guard cursor<1800,Date()<until else {throw unavailable}
             let (node,level)=queue[cursor];cursor+=1
+            if level>limit {break}
             let kind=role(node)
-            if kind==wanted && test(node) {hits.append(node);continue}
-            guard level<depth,["AXWindow","AXGroup","AXScrollArea","AXSplitGroup","AXWebArea",
+            if kind==wanted && test(node) {
+                hits.append(node)
+                if shallowest {limit=level}
+                continue
+            }
+            guard level<limit,["AXWindow","AXGroup","AXScrollArea","AXSplitGroup","AXWebArea",
                                  "AXList","AXRow","AXLayoutArea","AXSection","AXLandmarkNavigation"].contains(kind)
             else {continue}
             if kind=="AXWebArea" && level>0 {continue}
-            if wanted=="AXTextArea" && kind=="AXGroup" && label(node)=="Sidebar" {continue}
+            if wanted=="AXTextArea" && kind=="AXGroup" && isSidebar(node) {continue}
             for child in children(node) {queue.append((child,level+1))}
         }
         return hits
@@ -90,14 +104,22 @@ final class AntigravityDesktop: AntigravityWindow, AntigravityNavigator {
         return win
     }
 
-    private func web() throws -> (AX,URL) {
+    private func web(waitForPage:Bool=false) throws -> (AX,URL) {
         // Electron 2.42 inserts native AXGroup wrappers that are omitted by
         // accessibility inspectors. Keep the node/time budget, not a 5-level cap.
-        let areas=try find(foreground(),role:"AXWebArea",depth:32)
-        let pages=areas.compactMap { area -> (AX,URL)? in
-            guard let url=address(area),AntigravityDestination.local(url) else {return nil}
-            return (area,url)
-        }
+        // After activation the window may exist before either web view does.
+        // Only wait for an absent page, never accept an ambiguous page or a switch.
+        let deadline=Date().addingTimeInterval(waitForPage ? 5:0)
+        var areas=[AX](),pages=[(AX,URL)]()
+        repeat {
+            areas=try find(foreground(),role:"AXWebArea",depth:32)
+            pages=areas.compactMap { area in
+                guard let url=address(area) else {return nil}
+                return (area,url)
+            }
+            if !pages.isEmpty || Date()>=deadline {break}
+            Thread.sleep(forTimeInterval:0.1)
+        } while true
         guard pages.count==1,let page=pages.first,port==nil || port==page.1.port else {
             // Structural diagnostics only: no labels, messages, input or URLs.
             var tree=[[String:Any]]()
@@ -177,7 +199,103 @@ final class AntigravityDesktop: AntigravityWindow, AntigravityNavigator {
         return buttons
     }
 
-    private func navigate(_ destination:AntigravityDestination) throws {
+    private enum Reveal {case sidebar,project,more}
+
+    // On 2.43 a project's heading and its /?project=… link share a row.
+    // The link is an identity anchor only. Never press it to reveal a chat.
+    private func disclosure(_ anchor:AX) throws -> (Reveal,AX)? {
+        guard let controls=element(anchor,kAXParentAttribute),
+              let header=element(controls,kAXParentAttribute) else {return nil}
+        let headings=try find(header,role:"AXHeading",depth:2)
+        guard headings.count==1,let heading=headings.first,
+              let button=children(heading).first,role(button)=="AXButton",
+              let expanded=value(button,kAXExpandedAttribute) as? Bool else {return nil}
+        if !expanded {return (.project,button)}
+
+        // Only walk adjacent chat rows of this project. Stop at any other
+        // structure, especially another project, a menu or an archive action.
+        guard let row=element(header,kAXParentAttribute),children(row).count==1,
+              let list=element(row,kAXParentAttribute) else {return nil}
+        let rows=children(list)
+        guard let index=rows.firstIndex(where:{CFEqual($0,row)}) else {return nil}
+        for sibling in rows.dropFirst(index+1) {
+            let contents=children(sibling)
+            guard contents.count==1,let item=contents.first else {return nil}
+            if role(item)=="AXButton" {return AntigravitySidebar.more(label(item)) ? (.more,item):nil}
+            let links=try find(item,role:"AXLink",depth:2)
+            guard links.count==1,let link=links.first,let url=address(link),url.port==port,
+                  url.path.hasPrefix("/c/") else {return nil}
+        }
+        return nil
+    }
+
+    private func destinationLink(_ destination:AntigravityDestination,initial:URL,reveal:Bool) throws -> AX {
+        let project=AntigravityDestination(project:destination.project,target:"")
+        var revealed=Set<Reveal>()
+        var scan=AntigravitySidebar.Scan()
+        var readyBy=Date().addingTimeInterval(2)
+        func expand(_ kind:Reveal,_ button:AX) throws {
+            guard try web().1==initial,enabled(button),
+                  kind == .more ? AntigravitySidebar.more(label(button)) : value(button,kAXExpandedAttribute) as? Bool == false,
+                  AXUIElementPerformAction(button,kAXPressAction as CFString) == .success else {throw switched}
+            revealed.insert(kind)
+            readyBy=Date().addingTimeInterval(2)
+            Thread.sleep(forTimeInterval:0.15)
+        }
+        while true {
+            let (page,url)=try web()
+            guard url==initial else {throw Stop.changed}
+            if reveal && !revealed.contains(.sidebar) {
+                let toggles=try find(page,role:"AXButton",depth:10,shallowest:true) {
+                    AntigravitySidebar.collapsedToggle(name:self.label($0),expanded:self.value($0,kAXExpandedAttribute) as? Bool)
+                }
+                if toggles.count==1,let toggle=toggles.first {
+                    try expand(.sidebar,toggle)
+                    continue
+                }
+            }
+            let bars=try find(page,role:"AXGroup",depth:32,shallowest:true,where:isSidebar)
+            if bars.isEmpty && Date()<readyBy {
+                Thread.sleep(forTimeInterval:0.1)
+                continue
+            }
+            guard bars.count==1,let sidebar=bars.first else {throw unavailable}
+            var anchors=[AX](),rows=[(URL,AX)]()
+            let choices=try find(sidebar,role:"AXLink",depth:32) { link in
+                guard let url=self.address(link),url.port==self.port else {return false}
+                if reveal {
+                    if project?.matches(url)==true {anchors.append(link)}
+                    if url.path.hasPrefix("/c/") {rows.append((url,link))}
+                }
+                guard destination.matches(url,link:true) else {return false}
+                return destination.conversation != nil || self.label(link)=="New Conversation in Project"
+            }
+            if choices.count==1,let link=choices.first {return link}
+            guard choices.isEmpty else {throw Stop.changed}
+            if reveal,anchors.count==1,let anchor=anchors.first,
+               let (kind,action)=try disclosure(anchor),!revealed.contains(kind) {
+                // Re-query after expansion. Never toggle a heading twice.
+                try expand(kind,action)
+                scan=AntigravitySidebar.Scan()
+                continue
+            }
+            if let index=scan.next(rows.map({$0.0})) {
+                let (expected,edge)=rows[index]
+                guard try web().1==initial,address(edge)==expected else {throw Stop.changed}
+                if AXUIElementPerformAction(edge,"AXScrollToVisible" as CFString) == .success {
+                    Thread.sleep(forTimeInterval:0.15)
+                    continue
+                }
+            }
+            guard reveal && Date()<readyBy else {
+                if reveal {throw Stop("在 Antigravity 边栏找不到原对话，请确认项目已打开、对话未归档。")}
+                throw Stop("请在 Antigravity 展开项目侧栏，显示所选对话或项目的「新对话」按钮后重试。")
+            }
+            Thread.sleep(forTimeInterval:0.12)
+        }
+    }
+
+    private func navigate(_ destination:AntigravityDestination,reveal:Bool=false) throws {
         guard AXIsProcessTrusted() else {throw Stop("请在系统设置的「辅助功能」中允许霓虹工作室。")}
         let apps=NSRunningApplication.runningApplications(withBundleIdentifier:Self.bundle)
         guard apps.count==1,let app=apps.first else {throw unavailable}
@@ -190,28 +308,18 @@ final class AntigravityDesktop: AntigravityWindow, AntigravityNavigator {
         AXUIElementSetMessagingTimeout(ax,0.65)
         AXUIElementSetAttributeValue(ax,"AXManualAccessibility" as CFString,kCFBooleanTrue)
         DispatchQueue.main.sync {_ = app.activate(options:[])}
-        for _ in 0..<30 {
-            if NSWorkspace.shared.frontmostApplication?.processIdentifier==app.processIdentifier {break}
+        for _ in 0..<80 {
+            if NSWorkspace.shared.frontmostApplication?.processIdentifier==app.processIdentifier,
+               element(ax,kAXFocusedWindowAttribute) != nil {break}
             Thread.sleep(forTimeInterval:0.05)
         }
         window=try foreground()
-        let (page,initial)=try web()
+        let (_,initial)=try web(waitForPage:true)
         port=initial.port
         if !destination.matches(initial) {
-            let bars=try find(page,role:"AXGroup",depth:32){self.label($0)=="Sidebar"}
-            guard bars.count==1,let sidebar=bars.first else {
-                NSLog("Anti navigation: sidebars=%d",bars.count)
-                throw unavailable
-            }
-            let choices=try find(sidebar,role:"AXLink",depth:32) { link in
-                guard let url=self.address(link),url.port==self.port,
-                      destination.matches(url,link:true) else {return false}
-                return destination.conversation != nil || self.label(link)=="New Conversation in Project"
-            }
-            guard choices.count==1,let link=choices.first else {
-                throw Stop("请在 Antigravity 展开项目侧栏，显示所选对话或项目的「新对话」按钮后重试。")
-            }
-            guard try web().1==initial,AXUIElementPerformAction(link,kAXPressAction as CFString) == .success else {throw switched}
+            let link=try destinationLink(destination,initial:initial,reveal:reveal)
+            guard try web().1==initial,let url=address(link),url.port==port,destination.matches(url,link:true),
+                  AXUIElementPerformAction(link,kAXPressAction as CFString) == .success else {throw switched}
             for _ in 0..<40 {
                 _=try foreground()
                 if (try? current()) != nil {break}
@@ -224,7 +332,7 @@ final class AntigravityDesktop: AntigravityWindow, AntigravityNavigator {
 
     func open(_ destination:AntigravityDestination) throws {
         guard destination.conversation != nil else {throw Stop.changed}
-        try navigate(destination)
+        try navigate(destination,reveal:true)
     }
 
     func select(_ destination:AntigravityDestination) throws {

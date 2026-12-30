@@ -71,6 +71,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
     private var pictureTurn: Int?
     private var pictures = ConversationPictures()
     private let video = StudioVideo()
+    private let music = StudioMusic()
     private var previewFiles = [DeliveryPreview.Item]()
     private var absence = AwayClock()
     private var away = AwayReport()
@@ -90,12 +91,19 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
     private var geminiList: GeminiModels?
     private var fetchingModels = false
     private let cindyModels = CindyModels()
+    private var cindyListener:CindyModels.Listener?
+    private func stopCollaboration() {
+        cindyListener?.stop()
+        cindyListener=nil
+        collaboration.stop()
+    }
     private var fetchingCindy = false
     private var cindyStatusRevision=0
     private var configuring=false, processingInvitation=false
     private var projectSettingsRevision=0
-    private var enabledProjects=Cooperation.installed()
+    private let deepseekLogin=DeepSeek() // discussionQueue only, no task reads
     private var collaborationProjects=[WorkRow]()
+    private let connectorSession=Cooperation.ConnectorSession()
     private var collaborationStopping=false,collaborationPrepared=false
     private lazy var collaboration:StudioCollaboration = {
         #if STUDIO_E2E
@@ -296,13 +304,17 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
         }
         #endif
         guard let root = Bundle.main.resourceURL?.appendingPathComponent("Web") else { return }
+        music.onEvent = { [weak self] event in
+            guard let self, self.isReady, self.studioPage(self.web.url) else { return }
+            self.web.callAsyncJavaScript("window.studioMusicEvent?.(event)",
+                arguments:["event":event],in:nil,in:.page,completionHandler:nil)
+        }
         #if STUDIO_TEST
         runSmokeTest(web)
         #endif
         web.loadFileURL(root.appendingPathComponent(StudioLanguage.resource("index.html")),allowingReadAccessTo:root)
         #if STUDIO_TEST
         if CommandLine.arguments.contains("--meeting") {
-            enabledProjects=[]
             actionProjects=[]
             discussionFeed=discussion.snapshot([])
             isLoading=false
@@ -354,27 +366,53 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
         timer = Timer.scheduledTimer(withTimeInterval:2,repeats:true) { [weak self] _ in self?.poll() }
     }
 
+    private var connectorsReady:Bool {
+        collaborationPrepared && !collaborationStopping && suspended.isEmpty &&
+            connectorSession.ready && collaboration.isRunning
+    }
+
+    private func startConnectors() {
+        guard collaboration.isRunning else {return}
+        connectorSession.changed={ [weak self] in
+            guard let self,!self.collaborationStopping else {return}
+            if self.connectorsReady {
+                self.cindyListener?.stop()
+                self.cindyListener=CindyModels.Listener()
+            } else if !self.connectorSession.ready {
+                self.stopCollaboration()
+                self.collaboration.unavailable("项目连接器未就绪，请检查项目设置并重新打开工作室。基础监控正常工作。")
+            }
+            self.refreshDiscussion()
+            self.publish()
+        }
+        connectorSession.start()
+        if connectorsReady && cindyListener==nil {cindyListener=CindyModels.Listener()}
+    }
+
     private func prepareCollaboration() {
         discussionQueue.async { [weak self] in
-            let error=Cooperation.run("setup_project",args:["retire-legacy"])
+            var notice=""
+            let error=Cooperation.run("setup_project",args:["retire-legacy"],warning:{notice=$0})
+            let cleanupNotice=notice
             DispatchQueue.main.async { [weak self] in
                 guard let self,!self.collaborationStopping else {return}
+                if !cleanupNotice.isEmpty {self.setupMessage=cleanupNotice}
                 if error.isEmpty {
                     self.collaborationPrepared=true
-                    if self.suspended.isEmpty {self.collaboration.start()}
+                    if self.suspended.isEmpty {self.collaboration.start();self.startConnectors()}
                 } else {self.collaboration.unavailable(studioText("旧入口尚未安全撤销：", "Could not safely disable the old connection. ")+StudioLanguage.notice(error))}
                 self.refreshDiscussion()
             }
         }
     }
     func applicationShouldTerminate(_ sender:NSApplication)->NSApplication.TerminateReply {
-        collaborationStopping=true;collaboration.stop()
+        collaborationStopping=true;stopCollaboration();connectorSession.stop();music.stop(immediate:true)
         #if STUDIO_E2E
         StudioAcceptance.event("normal-quit")
         #endif
         return .terminateNow
     }
-    func applicationWillTerminate(_ notification:Notification) {collaborationStopping=true;collaboration.stop()}
+    func applicationWillTerminate(_ notification:Notification) {collaborationStopping=true;stopCollaboration();connectorSession.stop();music.stop(immediate:true)}
 
     // Take a baseline before a sleep or window change can suspend polling.
     // Only a completed task poll can end a trip, so the wake-up snapshot counts.
@@ -394,10 +432,10 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
         case NSWorkspace.didWakeNotification: suspended.remove(NSWorkspace.willSleepNotification)
         case NSWorkspace.screensDidWakeNotification: suspended.remove(NSWorkspace.screensDidSleepNotification)
         case NSWorkspace.sessionDidBecomeActiveNotification: suspended.remove(NSWorkspace.sessionDidResignActiveNotification)
-        default: suspended.insert(note.name); collaboration.stop();display.suspend(true); updateAway(leaving:true); return
+        default: suspended.insert(note.name); stopCollaboration();display.suspend(true); updateAway(leaving:true); return
         }
         if suspended.isEmpty {
-            if collaborationPrepared && !collaborationStopping {collaboration.resume()}
+            if collaborationPrepared && !collaborationStopping {collaboration.resume();startConnectors()}
             display.suspend(false);poll()
         }
     }
@@ -407,7 +445,14 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
     func windowDidMiniaturize(_ notification:Notification) {syncDesktopVisibility()}
     func windowDidDeminiaturize(_ notification:Notification) {syncDesktopVisibility()}
     func applicationDidResignActive(_ notification:Notification) { syncDesktopVisibility();updateAway(leaving:true) }
-    func applicationDidBecomeActive(_ notification:Notification) { syncDesktopVisibility();if timer != nil {poll()} }
+    func applicationDidBecomeActive(_ notification:Notification) {
+        syncDesktopVisibility()
+        if timer != nil {poll()}
+        if let message=pendingAntigravityError {
+            pendingAntigravityError=nil
+            finishJump(false,source:"antigravity",message:message)
+        }
+    }
     func windowDidChangeOcclusionState(_ notification:Notification) {
         syncDesktopVisibility()
         guard timer != nil else {return}
@@ -507,17 +552,18 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
         guard !refreshingDiscussion else {return}
         refreshingDiscussion=true
         let revision=invitationRevision,projectRevision=projectSettingsRevision,cindyRevision=cindyStatusRevision
-        let disabled=disabledSources,ready=deepseekReady
+        let disabled=disabledSources,ready=deepseekReady,listener=connectorsReady ? cindyListener:nil
         discussionQueue.async { [weak self] in
             guard let self else {return}
             var snapshot=self.discussion.readSnapshot()
-            snapshot.status["deepseek"]=disabled.contains("deepseek") ? (try? DeepSeek.run(["status"])["deepseek"] as? Bool) ?? false:ready
+            snapshot.status["deepseek"]=disabled.contains("deepseek") ? self.deepseekLogin.loginStatus():ready
             snapshot.status["deepseekModel"]="deepseek-flash"
             let projects=Cooperation.installed()
-            let collaborationProjects=Cooperation.collaborationProjects()
+            // Monitoring alone should not start a Python interpreter every poll.
+            let collaborationProjects=projects.isEmpty ? [] : Cooperation.collaborationProjects()
             let manual=StudioProjects.manualProjects(legacy:projects)
             #if !STUDIO_TEST
-            let waitingInvitation=self.cindyModels.pendingInvitation()
+            let waitingInvitation=listener.map{self.cindyModels.pendingInvitation(listener:$0)} ?? false
             #endif
             DispatchQueue.main.async { [weak self] in
                 guard let self else {return}
@@ -539,7 +585,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
                 // An explicit settings change can overtake this read. Re-read
                 // manual permission on action; this projection never grants it.
                 if !self.configuring && projectRevision==self.projectSettingsRevision {
-                    self.enabledProjects=projects;self.actionProjects=manual
+                    self.actionProjects=manual
                     self.collaborationProjects=collaborationProjects
                     self.collaboration.observe(self.latestPlatformRows,projects:collaborationProjects,sampledAt:self.latestPlatformRowsAt)
                 }
@@ -547,10 +593,10 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
                 #if !STUDIO_TEST
                 // Cindy's outgoing mailbox carries initiator calls only. The
                 // client must enter this App's native gate; it cannot deliver.
-                if waitingInvitation && !self.processingInvitation {
+                if waitingInvitation,let listener,self.cindyListener === listener,self.connectorsReady,!self.processingInvitation {
                     self.processingInvitation=true
                     DispatchQueue.global(qos:.utility).async {
-                        _ = Cooperation.run("cindy_host")
+                        _ = Cooperation.run("cindy_host",listenerEpoch:listener.epoch)
                         DispatchQueue.main.async {self.processingInvitation=false}
                     }
                 }
@@ -751,9 +797,13 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
             return ["studio":key,"name":folder.lastPathComponent,"parent":folder.deletingLastPathComponent().lastPathComponent]
         }
         var collaborationStatus=collaboration.status
+        if connectorSession.starting {
+            collaborationStatus["runtimeRunning"]=false
+            collaborationStatus["runtimeMessage"]="正在准备项目连接器，基础监控正常工作。"
+        }
         collaborationStatus.merge(["projects":collaborationProjects,"suggested":Array(suggested.prefix(3)),
-                                   "busy":configuring,"message":setupMessage]) {_,fresh in fresh}
-        discussionStatus["collaboration"]=StudioLanguage.presentation(collaborationStatus,fields:["runtimeMessage","message"])
+                                   "busy":configuring || connectorSession.starting,"message":setupMessage]) {_,fresh in fresh}
+        discussionStatus["collaboration"]=StudioLanguage.collaborationPresentation(collaborationStatus)
         discussionStatus["geminiModel"] = geminiSelection
         discussionStatus["geminiModelError"] = geminiSelection == nil
         var payload: [String:Any] = ["online":online,"notes":notes.mapValues(StudioLanguage.notice),"cindyBridge":cindyBridge,"disabledSources":disabledSources.sorted(),
@@ -783,6 +833,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
     }
 
     private var openingAntigravity=false
+    private var pendingAntigravityError:String?
     private func finishJump(_ ok:Bool, source:String, message:String="") {
         web.callAsyncJavaScript("window.openResult(ok,source,message)",
             arguments:["ok":ok,"source":source,"message":StudioLanguage.notice(message)],in:nil,in:.page,completionHandler:nil)
@@ -790,10 +841,14 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
     private func openAntigravity(_ id:String,studio:String?) {
         guard !openingAntigravity else {return}
         openingAntigravity=true
+        pendingAntigravityError=nil
         func finish(_ ok:Bool,_ message:String="") {
             DispatchQueue.main.async { [weak self] in
-                self?.openingAntigravity=false
-                self?.finishJump(ok,source:"antigravity",message:message)
+                guard let self else {return}
+                self.openingAntigravity=false
+                // The toast would expire behind the Antigravity window.
+                if !ok && !NSApp.isActive {self.pendingAntigravityError=message}
+                else {self.finishJump(ok,source:"antigravity",message:message)}
             }
         }
         DispatchQueue.global(qos:.userInitiated).async {
@@ -805,6 +860,11 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
                 DispatchQueue.main.async {
                     guard let url=NSWorkspace.shared.urlForApplication(withBundleIdentifier:"com.google.antigravity") else {
                         finish(false,studioText("未找到 Antigravity，请检查安装。", "Antigravity not found. Check the installation."));return
+                    }
+                    // Ask while Studio still has focus so a missing grant
+                    // cannot look like a successful switch to the wrong chat.
+                    guard AntigravityDesktop.requestAccess() else {
+                        finish(false,"请在系统设置的「辅助功能」中允许霓虹工作室。");return
                     }
                     NSWorkspace.shared.openApplication(at:url,configuration:.init()) { app,error in
                         guard app != nil,error==nil else {finish(false,studioText("未能打开 Antigravity。", "Could not open Antigravity."));return}
@@ -837,7 +897,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
             DispatchQueue.main.async {finished(ok)}
         }
     }
-    private func jump(_ key:String) {
+    private func jump(_ key:String,receiptStudio:String?=nil) {
         let (source,id)=StudioFloor.identity(key)
         let row=rows.first{ $0["id"] as? String==key && $0["guest"]==nil &&
             ($0["parent"] as? String=="" || source=="antigravity") }
@@ -851,7 +911,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
             if let url=reader.cindy.target(id:id) {ok=NSWorkspace.shared.open(url)}
         case "deepseek":openHarness(jump:true);return
         case "antigravity":
-            openAntigravity(id,studio:row?["studio"] as? String ?? book.parcels.first{$0.id==key}?.studio)
+            openAntigravity(id,studio:receiptStudio ?? row?["studio"] as? String ?? book.parcels.first{$0.id==key}?.studio)
             return
         default:break
         }
@@ -873,7 +933,8 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
             return
         }
         guard discussionFeed.status["cindyInitiator"] as? Bool != true ||
-              discussionFeed.status["cindyDispatch"] as? Bool != true else {return}
+              discussionFeed.status["cindyDispatch"] as? Bool != true ||
+              discussionFeed.status["cindyListenerRequired"] as? Bool != true else {return}
         guard let url=Bundle.main.url(forResource:"NeonStudio",withExtension:"cindy"),
               let app=NSWorkspace.shared.urlForApplication(withBundleIdentifier:"com.xd.cindycn")
         else { web.evaluateJavaScript("window.setupResult(false)");return }
@@ -883,18 +944,25 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
     }
     private func configureProject(_ action:String,_ selection:String) {
         guard !configuring else { return }
+        guard action != "install" || connectorsReady else {
+            setupMessage="工作室协作服务尚未就绪，未修改项目。";publish();return
+        }
         configuring=true
         projectSettingsRevision += 1
         setupMessage=""
         publish()
         DispatchQueue.global(qos:.userInitiated).async {
-            let error=Cooperation.run("setup_project",args:[action,selection])
+            #if STUDIO_E2E || STUDIO_TEST
+            let command=action
+            #else
+            let command=action=="install" ? "session-install":action
+            #endif
+            let error=Cooperation.run("setup_project",args:[command,selection])
             let projects=Cooperation.installed()
             let collaborationProjects=Cooperation.collaborationProjects()
             DispatchQueue.main.async {
                 self.configuring=false
                 self.projectSettingsRevision += 1
-                self.enabledProjects=projects
                 self.collaborationProjects=collaborationProjects
                 self.actionProjects=StudioProjects.manualProjects(legacy:projects)
                 self.setupMessage=error.isEmpty ? (action=="install" ? studioText("高级连接器已安装。首次更新请重载旧连接器，再单独开启项目协作。", "Advanced connector installed. On first update, reload the previous connector, then enable project collaboration separately.") : studioText("项目连接器已移除。", "Project connector removed.")) : error
@@ -1321,6 +1389,10 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
             case .invalid: return rejectPurchase(studioText("选项或价格已变化，请重新选择。未扣积分", "Options or prices changed. Choose again. No points spent."))
             case .insufficientCredits(let price): return rejectPurchase(studioText("积分不足，解锁需要 \(price) 积分", "Not enough points. Unlocking this costs \(price) points."))
             }
+        case "studioMusic":
+            guard message.webView===web,studioPage(message.frameInfo.request.url),studioPage(web.url) else {return}
+            music.handle(value)
+            return
         case "arrangeDeck", "arrangeRoom", "placeFreely", "furnish", "upgradeFloor":
             let result:StudioBook.FloorUpgrade
             switch action {
@@ -1612,6 +1684,9 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
                   let body=try? JSONSerialization.jsonObject(with:bytes) as? WorkRow,
                   let id=body["id"] as? String,let settings=body["settings"] as? WorkRow,
                   let row=collaborationProjects.first(where:{$0["id"] as? String==id}),let studio=row["studio"] as? String else {return}
+            guard settings["enabled"] as? Bool == false || connectorsReady else {
+                setupMessage="工作室协作服务尚未就绪，未修改项目。";publish();return
+            }
             collaboration.revoke(studio);configuring=true;projectSettingsRevision+=1
             setupMessage="";publish()
             discussionQueue.async { [weak self] in
@@ -1633,7 +1708,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
                 finishJump(false,source:StudioFloor.identity(id).source)
                 return
             }
-            jump(parcel.id)
+            jump(parcel.id,receiptStudio:parcel.studio)
             return
         case "cute":
             UserDefaults.standard.set(value == "yes",forKey:"cuteCrew")
@@ -1794,6 +1869,7 @@ final class StudioController: NSObject, NSApplicationDelegate, WKScriptMessageHa
         decisionHandler(action.request.url?.isFileURL == true ? .allow : .cancel)
     }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        music.stop(immediate:true)
         video.select("")
         previewFiles.removeAll()
         DeliveryPreview.dismiss()

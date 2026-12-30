@@ -54,7 +54,7 @@ Start with one platform. Once its first character appears, add others as needed.
 4. **DeepSeek** users should sign in to the Harness desktop app and check the connection in Neon Studio. To initiate collaboration, open a new main conversation in an enabled project and select the **Neon Studio** (霓虹工作室) preset.
 5. If nobody appears, click **Check again** (重新检测). Verify that local task monitoring is enabled for that platform and that the task is still running in its original app.
 
-> **Tip** — **Connected** (已连接) means Neon Studio can read local tasks. Meeting participation also depends on the account, plugin and project settings. Local monitoring requires the Mac app. The browser demo uses sample data.
+> **Tip** — Basic monitoring reads local task records. It needs no advanced connector or per-turn tool calls. The browser demo uses sample data.
 
 In-app shortcut — **Check connections** (检查本机连接).
 
@@ -143,7 +143,7 @@ See also — [Friendships and shared activities](#friends) · [Plan time off](#l
 Click a character to check a task without switching between apps.
 
 1. Click a character at a desk or open **Team** (成员) and select a project and conversation. The details show visible messages from the current turn and recent actions.
-2. Use **Open original** (打开原对话) or **Follow up** (继续追问) to return to the source app. On some platforms you’ll need to select the conversation there.
+2. Use **Open original** (打开原对话) or **Follow up** (继续追问) to return to the source app. For Antigravity, allow Accessibility access in macOS to open the corresponding main chat. For DeepSeek, select the conversation in Harness.
 3. Switch between formatted and plain text, jump to the first or latest message, or try reading the conversation again if the text hasn’t appeared yet.
 4. Open **Work history** (工作履历) for an agent’s past deliveries. Click a room sign and choose **Project archive** (项目档案室) for project materials.
 
@@ -162,12 +162,12 @@ You can handle supported questions and approval requests on the agent card. Othe
 1. Click a raised hand, **Reply here** (在这里回答) in the bottom bar or a pending alert. If several agents need your attention, select one. Desktop and miniature views also offer quick replies through alerts.
 2. Connected Codex main conversations show a question and choices. Choose an option, add text if needed, then click **Send answer** (发送回答). Answer each question separately.
 3. **Sent** (回答已送达) means the agent received your answer for this turn. An old Codex card may remain visible. You don’t need to answer twice. Click **Reload question** (重新读取问题) if the question didn’t load.
-4. If the receiving tool isn’t connected for this turn, keep your draft and retry or reply in the original app. If you see **Delivery unconfirmed** (未确认送达), check the original chat before resending.
+4. Send answer appears only when Codex is ready to receive a reply for this question. Otherwise, keep your draft or choose Copy and open Codex, then paste and send it there. If you see **Delivery unconfirmed** (未确认送达), check the original chat before resending.
 5. For a Codex or DeepSeek task launched with **Start now** (立即开工), the agent card may show Allow and Deny for the current turn. Review the entire action first. **Allow for this conversation** (允许此对话) grants access only for this conversation.
 6. For tasks started or resumed in Codex itself, try **Connections → Codex → Show launcher** (本机连接 → Codex → 显示实验启动器). Finish your task, quit Codex completely and reopen it with the experimental launcher. Once you see **Experimental link ready** (实验连接已就绪), supported approvals for enabled projects appear on the agent card. Pending requests from the previous session stay there.
 7. Handle other requests in the original app. A **Go to … for approval** (去…审批) button means you must submit there. For unsupported text questions, use **Copy and open …** (复制并去…).
 
-> **Tip** — To answer directly, enable the project and load the receiving tool in a new Codex main conversation. Answering a question does not grant permissions.
+> **Tip** — Codex only waits for a Studio reply when you ask. Install the project connector, allow manual handoffs and tasks, then tell the main chat “For this question, please receive my answer through Neon Studio.” Replies grant no permissions.
 
 In-app shortcut — **View pending requests** (查看成员与待处理提醒).
 
@@ -247,12 +247,12 @@ When a decision involves trade-offs or you need another pair of eyes, ask collea
 | Mode | What happens |
 | --- | --- |
 | Assistant collaboration | The conference room shows assistants already assigned by the original app working with the lead. Auto-invites can stay off. |
-| Cross-platform review | The lead can invite another AI for feedback. Enable automatic invitations for the project and set up the receiving platform first. |
+| Cross-platform review | When you ask for a Neon Studio review, the lead can invite other AI services within the project settings. |
 
 1. Click **More → Meetings** (更多 → 会议室) or the room on the map. If meetings are underway, choose the project and lead agent.
 2. Open **Activity** (会议动态) for attendees, shared messages and conclusions. Click an assistant to check progress. For cross-platform reviews, follow the question, replies and final decision.
 3. Try the meeting preview to watch a simulated discussion. It sends no questions to AI services.
-4. For a real cross-platform review, choose **Auto-invites** (自动邀请), configure the project and invitees, then start a new main conversation in the original app.
+4. Choose your project and platforms in “Auto-invites”. Open the main chat in the original app. Once Neon Studio detects it, ask for a review on your next turn.
 
 > **Tip** — A meeting gives the lead feedback. The lead keeps the task. To transfer responsibility for the next step, use a handoff.
 
@@ -264,19 +264,19 @@ See also — [Enable cross-platform reviews](#collaboration) · [Hand work to an
 
 ### Enable cross-platform reviews
 
-Choose which projects and agents can collaborate. The lead can then call a meeting when a task warrants one.
+Ask for a Neon Studio review in the main chat. Only authorized projects and platforms can participate.
 
 **When to use it** — Ask one AI to consult another before making a significant decision.
 
-**What you’ll see** — The lead starts the discussion when appropriate. Follow it in the conference room and read the conclusion there.
+**What you’ll see** — Follow reviews and decisions in the conference room. Everyday chats need no check-in with Neon Studio.
 
-**Setup** — Select a project, check connections, choose who can invite whom and open a new main conversation in the original app.
+**Setup** — Select a project and participating platforms, then request a Neon Studio review in the main chat.
 
-1. Open **More → Meetings → Auto-invites → Project scope** (更多 → 会议室 → 自动邀请 → 项目范围) and enable the selected project folder. This setting applies only to that project.
-2. Set invitation directions under **Who can invite whom** (谁可以邀请谁). Confirm the receiving platform is ready. Use **Connections** (本机连接) for sign-in or plugin setup.
-3. Start a new main conversation in the project from its original app. Enable the Neon Studio plugin for Cindy or choose the **Neon Studio** (霓虹工作室) preset for DeepSeek.
-4. Assign tasks as usual. The lead uses the project’s meeting rules to decide when to invite a reviewer.
-5. Check shared messages and decisions in **Activity** (会议动态). To approve each topic in advance, enable **Ask before each meeting** (每次开会前先问我).
+1. Go to “More → Meetings → Auto-invites” and install the connector for your project. If already installed, click “Configure”.
+2. Choose at least two available platforms, then click “Save & enable”. Use “Connections” to sign in or install a plugin if needed.
+3. Keep Neon Studio running. Reload project tools in the original app or open a new main chat. For DeepSeek, select the “霓虹工作室” preset.
+4. Once Neon Studio detects the main chat, ask on the next turn “Please use Neon Studio to review the trade-offs between these two plans.” Project permissions and review conditions determine who can join.
+5. Read the shared discussion and decisions in “Activity”. Turn on “Ask before every meeting” to check each topic before it goes out.
 
 > **Tip** — Real reviews send a redacted topic and shared remarks to the invited service and consume quota on that account. Auto-invites and manual handoffs have separate permissions. Authorize manual handoffs and task assignment from the project archive. An agent visible in the office may still need setup before joining a meeting.
 
@@ -288,14 +288,14 @@ See also — [Meet in the conference room](#meeting) · [Set meeting frequency a
 
 ### Set meeting frequency and invitations
 
-Choose the eligible projects and reviewers, then decide when a second opinion is useful.
+Once you request a review, project settings determine who may participate and when to invite them.
 
-1. In **Meetings → Auto-invites → Who can invite whom** (会议室 → 自动邀请 → 谁可以邀请谁), set reviewers for each initiator. Turning off invitations from A to B leaves B’s ability to invite A unchanged.
-2. Under **Meeting rules** (会议触发策略), choose fewer meetings, a balanced approach or more reviews. You can tune individual conditions. **Try a task** (试判任务) tests the rules with examples without sending questions.
+1. Open “Meetings → Auto-invites” and click “Configure” beside a project. Selected platforms can invite each other. Assistants and guests cannot send further invitations.
+2. Under “Frequency”, select Minimal, Balanced or Frequent. Choose “Adjust conditions” to fine-tune the rules.
 3. **A** means work independently. **B** means draft a plan, then ask one reviewer. **C** covers important, complex tasks and invites up to two reviewers in sequence. Actual participation depends on availability.
-4. Enable **Ask before each meeting** (每次开会前先问我) to check each topic first. Pause all invitations with the main switch or disable just one project.
+4. Enable “Ask before every meeting” to review each topic first. Click “Disable for project” to stop reviews for this project.
 
-> **Tip** — Pausing preserves the settings. Questions already sent will still arrive. Disconnecting local task monitoring leaves automatic invitations enabled.
+> **Tip** — Turning off project collaboration leaves monitoring active. Manage manual handoff and dispatch permissions separately in Project archive.
 
 In-app shortcut — **Adjust invitations** (调整自动邀请).
 
@@ -335,7 +335,7 @@ Send selected materials and next steps to another conversation so you don’t ha
 | Mode | What happens |
 | --- | --- |
 | **Start now** (立即开工) | Once the recipient is ready and you confirm, work continues in an existing or new conversation. This uses the receiving account’s quota. |
-| **Leave on desk** (先放到桌上) | Prepare a handoff without launching work. An existing conversation picks it up the next time it starts work. For a new conversation, follow the pickup instructions. The handoff expires after 24 hours. |
+| **Leave on desk** (先放到桌上) | Prepare a handoff without starting work. Paste the pickup instructions into the target main chat within 24 hours. |
 
 1. Click **Hand off** (交给同事) on an active lead’s card, or open **Project archive** (项目档案室) from a room sign. Click **Hand off** (交接) on a delivery or select multiple items.
 2. On first use, click **Allow handoffs and tasks** (允许此项目手动交接与派工) on the handoff page or in the archive. Verify the project in the native dialog before granting permission. Your draft stays in place. Granting access neither sends the task nor enables automatic invitations.
@@ -343,7 +343,7 @@ Send selected materials and next steps to another conversation so you don’t ha
 4. In **Next step** (接下来做什么), write the requirements, acceptance criteria and constraints. Leave this blank to share reference material without assigning a new task.
 5. Click the recipient card and choose a different main conversation in this project or a new conversation. If the recipient is busy, leave the handoff for later or choose a new chat. Pending pickup means work hasn’t been confirmed.
 6. To begin immediately, click **Start now** (立即开工) or **Create & start** (新建并开工). Check the project, recipient and task, then confirm. The project needs manual handoff and assignment permission, and the platform must be ready. For Antigravity, follow the Accessibility prompts and select **Request Review** in the original app.
-7. For deferred handoffs, existing chats pick them up when work resumes. New chats use the pickup command shown on screen. You can grant project permission here or copy the draft and paste it into the original app yourself.
+7. For a saved handoff, click “Copy pickup instructions” and paste them into the selected main chat or a new main chat in this project. If the connector is unavailable, copy the handoff text into the original app.
 8. Check the archive receipt. **Pending** (待领取) means the recipient hasn’t collected the materials. **Picked up** (已领取) means the materials reached them. Automatic dispatch reports startup progress separately. You can withdraw pending handoffs.
 9. To revoke access, click **Revoke access** (撤销本项目许可) on the handoff page or in the archive and confirm. This leaves running tasks and automatic invitation settings unchanged.
 
@@ -474,7 +474,7 @@ Keep a record of small milestones, change the view and choose a track for the wo
 1. Open **More → Collection** (更多 → 收藏柜) for collectibles and the instant photo album. Group photos from breaks go here. Practice photos stay separate.
 2. Day and night follow your Mac’s clock. The weather starts clear. Buy light rain or falling snow in **Shop → Collections → Weather** (商店 → 生活收藏 → 天气) and switch between weather options you own.
 3. Change the backdrop in **Shop → Collections → Views** (商店 → 生活收藏 → 工作室远景). Your rooftop, workplace, lounge and Pixel City update together. Furniture stays in place. Changes during a demo affect only the demo floors.
-4. *Slow Train* is available immediately. The shop offers more tracks. Click the music note at the top right to choose, preview or play a track and drag the slider for volume. Playback starts muted each time you launch the app.
+4. Click the music note at the top right to browse 10 instrumental loops on two albums. Slow Train is yours from the start. You can preview locked tracks for 12 seconds. Once you own all 5 tracks on Neon Night Shift, Vol. 1, you can use points to buy the 5 tracks on Pixel Holiday, Vol. 2. Drag the slider to adjust volume. Music starts off each time you open the app.
 
 In-app shortcut — **Open Collection** (打开收藏柜).
 
@@ -579,9 +579,9 @@ See also — [Connect your AI apps](#connect) · [Find your way around](#map) ·
 
 Check task monitoring, meeting eligibility and handoff receipts separately.
 
-1. In **Meetings → Auto-invites** (会议室 → 自动邀请), confirm the project is enabled, invitations are running and the initiator has eligible reviewers.
-2. After enabling or updating a project, open a new main conversation in the original app to load the tools. Check the invited platform’s account and plugin.
-3. Some tasks run independently. Check the assessment and its rationale. A grade of A, no available colleagues or a requirement to work independently will keep the task with the lead.
+1. Tell the lead “Please use Neon Studio for a review.” In “Meetings → Auto-invites”, check the project is enabled and participating platforms are ready.
+2. If a chat still calls Neon Studio every turn, reload the tools or start a new main chat in the original app. Update older Cindy plugins in Local Connections. Neon Studio updates recognized DeepSeek presets automatically. If it reports a conflict, check your customizations. Once Neon Studio detects the chat, you can request a review on the next turn.
+3. After a review request, the lead works independently if the grade is A, no reviewers are available or you ask for independent work.
 4. After dispatch or handoff, check the receipt in **Project archive** (项目档案室). If startup is unconfirmed, check the destination app first. Use the pickup command shown for pending handoffs.
 
 > **Tip** — A folder animation alone cannot confirm that work has started. Verify the receipt and the original app’s status.
@@ -599,7 +599,8 @@ Local progress, original chat text and shared discussions live in different plac
 1. Neon Studio stores points, agent IDs, appearances, archive flags and decorations locally in `~/Library/Application Support/NeonStudio/`.
 2. Project folders identify rooms. Folders with the same name stay separate. Moving or renaming a folder may create a new project.
 3. Neon Studio reads available chat text from the original platform when you open a conversation. The studio save isn’t a full chat backup. Clearing the source history may remove access.
-4. Auto-invites share redacted topics and discussion messages. Handoffs use your selected task and reference materials. Disable each feature in its own settings when you no longer need it.
+4. Reviews share redacted topics and discussion messages. Handoffs use your selected task and reference materials.
+5. On launch, Neon Studio removes verified legacy AGENTS rules and preserves your edits. Quitting removes project connector registrations. Reopening restores authorized registrations. Reload tools in existing chats or start a new main chat.
 
 > **Tip** — Switching display modes, closing details and leaving a replay preserve your real points and decorations.
 

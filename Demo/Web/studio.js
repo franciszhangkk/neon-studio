@@ -1244,7 +1244,7 @@ window.act=function act(action,k=''){
  case 'projectSetting':meetingMenu.projectSetting(k);break;
  case 'saveProjectPolicy':meetingMenu.saveProject(k);break;
  case 'installProjectConnector':case 'removeProjectConnector':
-   if(bridge&&!sim&&live.discussionStatus?.collaboration&&!live.discussionStatus.collaboration.busy)send(action,k);
+   meetingMenu.updateConnector(action,k);
    break;
  case 'discussionPause':break; // Retired global executor stays paused.
  case 'geminiLogin':

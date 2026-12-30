@@ -18,6 +18,8 @@ swiftc -module-cache-path .build/Modules Demo/Native/StudioBook.swift Demo/Tests
 .build/decor-test
 swiftc -module-cache-path .build/Modules Demo/Native/StudioBook.swift Demo/Tests/LifeTests.swift -o .build/life-test
 .build/life-test
+swiftc -module-cache-path .build/Modules Demo/Native/{StudioBook,StudioMusic}.swift Demo/Tests/StudioMusicTests.swift -o .build/music-test
+.build/music-test
 swiftc -module-cache-path .build/Modules Demo/Native/StudioBook.swift Demo/Tests/StoryTests.swift -o .build/story-test
 .build/story-test
 swiftc -module-cache-path .build/Modules Demo/Native/{StudioBook,AwayReport}.swift Demo/Tests/AwayReportTests.swift -o .build/away-report-test
@@ -26,9 +28,9 @@ swiftc -D AWAY_REPORT_TEST -module-cache-path .build/Modules Demo/Native/{Studio
 .build/away-clock-test
 swiftc -module-cache-path .build/Modules Demo/Native/DeliveryPreview.swift Demo/Tests/DeliveryPreviewTests.swift -o .build/delivery-preview-test
 .build/delivery-preview-test
-swiftc -module-cache-path .build/Modules Demo/Native/CodexReader.swift Demo/Tests/ReaderTests.swift -o .build/reader-test
+swiftc Demo/Native/CodexIndex.swift -module-cache-path .build/Modules Demo/Native/CodexReader.swift Demo/Tests/ReaderTests.swift -o .build/reader-test
 .build/reader-test
-swiftc -module-cache-path .build/Modules Demo/Native/Transcript.swift Demo/Tests/TranscriptTests.swift -o .build/dialogue-test
+swiftc Demo/Native/CodexIndex.swift -module-cache-path .build/Modules Demo/Native/Transcript.swift Demo/Tests/TranscriptTests.swift -o .build/dialogue-test
 .build/dialogue-test
 swiftc -module-cache-path .build/Modules Demo/Native/TaskFocus.swift Demo/Tests/TaskFocusTests.swift -o .build/task-focus-test
 .build/task-focus-test
@@ -40,7 +42,7 @@ swiftc -module-cache-path .build/Modules Demo/Native/{ConversationPictures,Local
 .build/conversation-pictures-test
 swiftc -module-cache-path .build/Modules Demo/Native/{StudioFloor,StudioBook}.swift Demo/Tests/StudioFloorTests.swift -o .build/floor-test
 .build/floor-test
-swiftc -module-cache-path .build/Modules Demo/Native/{Sources,CodexReader,Transcript,CindySource,AntigravitySource,DeepSeek,StudioFloor,StudioBook,TaskFocus,Usage}.swift Demo/Tests/SourcesTests.swift -o .build/sources-test
+swiftc Demo/Native/CodexIndex.swift -module-cache-path .build/Modules Demo/Native/{Sources,CodexReader,Transcript,CindySource,AntigravitySource,DeepSeek,StudioFloor,StudioBook,TaskFocus,Usage}.swift Demo/Tests/SourcesTests.swift -o .build/sources-test
 .build/sources-test
 swiftc Demo/Native/StudioPython.swift -module-cache-path .build/Modules Demo/Native/{StudioFloor,StudioBook,StudioHandoff,StudioProjects}.swift Demo/Tests/StudioProjectsTests.swift -o .build/project-access-test
 .build/project-access-test
@@ -54,7 +56,7 @@ swiftc Demo/Native/StudioPython.swift -module-cache-path .build/Modules Demo/Nat
 .build/codex-desktop-approvals-test
 swiftc Demo/Native/StudioPython.swift -module-cache-path .build/Modules Demo/Native/{StudioFloor,StudioBook,StudioHandoff,CodexDispatch,AntigravityDispatch}.swift Demo/Tests/AntigravityDispatchTests.swift -o .build/ag-dispatch-test
 .build/ag-dispatch-test
-swiftc Demo/Native/StudioPython.swift -module-cache-path .build/Modules Demo/Native/{StudioFloor,StudioBook,StudioReplies,CodexReader}.swift Demo/Tests/ReplyTests.swift -o .build/reply-test
+swiftc Demo/Native/CodexIndex.swift Demo/Native/StudioPython.swift -module-cache-path .build/Modules Demo/Native/{StudioFloor,StudioBook,StudioReplies,CodexReader}.swift Demo/Tests/ReplyTests.swift -o .build/reply-test
 .build/reply-test
 if [[ "${1:-}" == "--replies" ]]; then
     /usr/bin/python3 -I -B Demo/Tests/ReplyRoundTrip.py Demo/Discussion .build/reply-test
@@ -90,6 +92,8 @@ swiftc Demo/Native/StudioPython.swift -D COLLABORATION_TEST -module-cache-path .
 /usr/bin/python3 -B Demo/Discussion/test_cindy_receipt.py
 /usr/bin/python3 -B Demo/CindyBridge/test_dispatch.py
 /usr/bin/python3 -B Demo/Discussion/test_setup_project.py
+/usr/bin/python3 -B Demo/Discussion/test_connector_session.py
+/usr/bin/python3 -B Demo/Discussion/test_preset_cleanup.py
 /usr/bin/python3 -B Demo/Discussion/test_project_registry.py
 /usr/bin/python3 -B Demo/Discussion/test_collaboration_policy.py
 /usr/bin/python3 -B Demo/Discussion/test_collaboration_runtime.py
@@ -104,9 +108,9 @@ swiftc -module-cache-path .build/Modules Demo/Native/AntigravitySource.swift Dem
 .build/ag-test
 swiftc -module-cache-path .build/Modules Demo/Native/CindySource.swift Demo/Tests/CindyTests.swift -o .build/cindy-test
 .build/cindy-test
-swiftc -module-cache-path .build/Modules Demo/Native/{Usage,AgQuota,UsageReport,DeepSeek,CodexUsage,CindyUsage,AntigravitySource,AntigravityUsage}.swift Demo/Tests/UsageTests.swift -o .build/usage-tests
+swiftc Demo/Native/CodexIndex.swift -module-cache-path .build/Modules Demo/Native/{Usage,AgQuota,UsageReport,DeepSeek,CodexUsage,CindyUsage,AntigravitySource,AntigravityUsage}.swift Demo/Tests/UsageTests.swift -o .build/usage-tests
 .build/usage-tests
-swiftc -module-cache-path .build/Modules Demo/Native/{Usage,CodexUsage}.swift Demo/Tests/CodexUsageTests.swift -o .build/usage-codex-tests
+swiftc Demo/Native/CodexIndex.swift -module-cache-path .build/Modules Demo/Native/{Usage,CodexUsage}.swift Demo/Tests/CodexUsageTests.swift -o .build/usage-codex-tests
 .build/usage-codex-tests
 swiftc -module-cache-path .build/Modules Demo/Native/{Usage,CindyUsage}.swift Demo/Tests/CindyUsageTests.swift -o .build/usage-cindy-tests
 .build/usage-cindy-tests
@@ -167,6 +171,6 @@ if [[ "${1:-}" == "--live" ]]; then
     .build/cindy-test --live
     .build/reader-test --live
     .build/dialogue-test --live
-    swiftc -module-cache-path .build/Modules Demo/Native/{CodexReader,StudioBook}.swift Demo/Tests/LiveReplay.swift -o .build/replay-test
+    swiftc -module-cache-path .build/Modules Demo/Native/{CodexIndex,CodexReader,StudioBook}.swift Demo/Tests/LiveReplay.swift -o .build/replay-test
     .build/replay-test
 fi

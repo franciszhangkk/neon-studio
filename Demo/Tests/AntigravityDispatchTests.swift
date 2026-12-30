@@ -89,6 +89,35 @@ private final class FakeWindow: AntigravityWindow {
 }
 
 @main enum AntigravityDispatchTests {
+    static func sidebar() {
+        for name in ["边栏","Sidebar","側邊欄","別の言語"] {
+            precondition(AntigravitySidebar.matches(name:name,subrole:"AXLandmarkNavigation",hasHome:true))
+        }
+        precondition(AntigravitySidebar.matches(name:"Sidebar",subrole:"",hasHome:false))
+        precondition(!AntigravitySidebar.matches(name:"面包屑导航",subrole:"AXLandmarkNavigation",hasHome:false))
+        precondition(!AntigravitySidebar.matches(name:"Sidebar",subrole:"AXLandmarkRegion",hasHome:true))
+        precondition(!AntigravitySidebar.matches(name:"",subrole:"",hasHome:true))
+        for name in ["再显示 13 项","Show 2 more","Show more"] {precondition(AntigravitySidebar.more(name))}
+        for name in ["再显示 0 项","归档对话","更多选项","Show more options","Show 1 more\n"] {
+            precondition(!AntigravitySidebar.more(name))
+        }
+        for name in ["显示/隐藏边栏","Toggle Sidebar"] {
+            precondition(AntigravitySidebar.collapsedToggle(name:name,expanded:false))
+            precondition(!AntigravitySidebar.collapsedToggle(name:name,expanded:true))
+            precondition(!AntigravitySidebar.collapsedToggle(name:name,expanded:nil))
+        }
+        precondition(!AntigravitySidebar.collapsedToggle(name:"显示/隐藏侧边栏",expanded:false))
+        let rows=(0..<5).map { URL(string:"http://127.0.0.1:54321/c/\($0)")! }
+        var scan=AntigravitySidebar.Scan()
+        precondition(scan.next([])==nil)
+        precondition(scan.next([rows[1],rows[2]])==1)
+        precondition(scan.next([rows[2],rows[3],rows[4]])==2)
+        precondition(scan.next([rows[2],rows[3],rows[4]])==0)
+        precondition(scan.next([rows[0],rows[1]])==0)
+        precondition(scan.next([rows[0],rows[1]])==nil)
+        print("PASS localized Antigravity sidebar, breadcrumb exclusion, left toggle and project disclosures")
+    }
+
     static func destinations() {
         let resume=AntigravityDestination(project:project,target:target)!
         let fresh=AntigravityDestination(project:project,target:"")!
@@ -264,6 +293,7 @@ private final class FakeWindow: AntigravityWindow {
     }
 
     static func main() throws {
+        sidebar()
         destinations()
         success()
         validation()

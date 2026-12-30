@@ -9,6 +9,8 @@ final class DeepSeek {
     private(set) var configured=false
     private var cached:[String:Any]?
     private var stamp=[URL:Date]()
+    private var retryPartialAt:TimeInterval?
+    private var login:(modified:Date,until:TimeInterval,value:Bool)?
     private let directory:URL
     private let readRecord:([String]) throws -> [String:Any]
 
@@ -35,7 +37,22 @@ final class DeepSeek {
         else {throw CocoaError(.fileReadCorruptFile)}
         return result
     }
+    // The meeting panel still shows login status when monitoring is off.
+    // Never read sessions here or launch Node on each two-second UI poll.
+    func loginStatus(now:TimeInterval=ProcessInfo.processInfo.systemUptime) -> Bool {
+        let file=directory.appendingPathComponent(".credentials.yaml")
+        guard let info=try? file.resourceValues(forKeys:[.contentModificationDateKey,.isRegularFileKey,.isSymbolicLinkKey]),
+              info.isRegularFile==true,info.isSymbolicLink==false,let modified=info.contentModificationDate
+        else {login=nil;return false}
+        if let login,login.modified==modified,now<login.until {return login.value}
+        let value=(try? readRecord(["status"])["deepseek"] as? Bool) ?? false
+        login=(modified,now+30,value)
+        return value
+    }
     func snapshot() throws -> [[String:Any]] {
+        try snapshot(now:ProcessInfo.processInfo.systemUptime)
+    }
+    func snapshot(now:TimeInterval) throws -> [[String:Any]] {
         note="请先安装并启动 DeepSeek Harness"
         configured=false
         let root=directory.appendingPathComponent("sessions")
@@ -51,14 +68,17 @@ final class DeepSeek {
         track(directory.appendingPathComponent(".credentials.yaml"))
         for case let file as URL in files where file.lastPathComponent.hasPrefix("session.v4.jsonl") {track(file)}
         note="暂时无法读取 Harness 会话"
-        if cached==nil || dates != stamp {
+        // A partial read needs a retry, but an empty stamp is a real state
+        // after the last session disappears. Always notice that transition.
+        if cached==nil || dates != stamp || retryPartialAt.map({now >= $0}) == true {
             let data=try readRecord(["poll"])
             cached=data
             stamp=dates
+            retryPartialAt=(data["skipped"] as? Int ?? 0)>0 ? now+30:nil
         }
         configured=cached?["deepseek"] as? Bool == true
         note="已识别本机记录"
-        if cached?["skipped"] as? Int ?? 0 > 0 {note+=" · 部分记录暂不可读";stamp=[:]}
+        if retryPartialAt != nil {note+=" · 部分记录暂不可读"}
         return cached?["rows"] as? [[String:Any]] ?? []
     }
     /// Separate from both the cached snapshot and the conversation viewer.

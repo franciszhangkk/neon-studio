@@ -17,7 +17,7 @@ import dispatch_io
 import dispatch_approvals
 import handoffs
 import handoff_summary
-from discuss import reverse_events
+from replies import events_for_thread
 
 HOME = Path.home()
 BUSY = '对话忙碌、已换轮或无法核对空闲状态，请重新选择。'
@@ -68,15 +68,7 @@ def idle_turn(thread, expected, project):
     if (not path.name.endswith(thread+'.jsonl') or not path.is_file()
             or (base/'sessions').resolve() not in path.parents):
         raise Refused(WRONG)
-    for line in reverse_events(path):
-        if b'event_msg' not in line[:256]:
-            continue
-        obj = json.loads(line)
-        if obj.get('type') != 'event_msg':
-            continue
-        item = obj.get('payload') or {}
-        if item.get('thread_id',thread) != thread:
-            continue
+    for item in events_for_thread(path, thread):
         if item.get('type') in ('task_complete','turn_aborted','turn_failed','task_failed'):
             if item.get('turn_id') == expected:
                 return

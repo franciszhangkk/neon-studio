@@ -14,8 +14,8 @@ window.StudioOnboarding=(()=>{
   shop:{name:'用积分添置',title:'楼下干活攒分，楼上慢慢添置',text:'打开商店预览喜欢的楼层和家具，确认后用积分购买。故事专属设施随剧情逐步解锁，不能直接购买。',tip:'这里用的是工作室积分，和 AI 账号余额分开。',when:'有 10 积分，想布置自己的空间时',target:'footer [data-do="shop"]',route:'floorShop',key:'garden',label:'打开商店',image:'shop',help:'shop',practice:true,duration:'约 20 秒',flow:[['完成任务','成功主任务每轮 +10 分'],['先看试摆','选择花木盆栽，不扣分'],['喜欢再买','确认后扣积分并摆放']]},
   expand:{name:'何时需要扩建',title:'同事坐满了，再添工位',text:'每个项目初始 4 席。满座后同事会去免费共享区，任务继续；想让大家坐回一起，再考虑扩建。',tip:'20 积分增加 4 席；已解锁的闲置工区可以免费展开。',when:'项目工位满了，希望同事留在同一间房时',target:'#project',route:'studios',label:'查看项目工位',image:'expand',help:'rooms',practice:true,duration:'约 30 秒',flow:[['看使用情况','项目门牌显示人数 / 席位'],['选择扩建','共享区仍可免费使用'],['核对再解锁','增加 4 席需要 20 积分']]},
   rest:{name:'下班与休息',title:'在喜欢的地方一起待着',text:'生活故事里的小澈、小满可以一起休息；真实工作员工需要先收好交付并空闲。用电梯换楼层，在「下班」里安排已有场所的活动。',tip:'先从免费庭院开始，其他楼层在建造条件满足后开放；新任务会把同事叫回来。',when:'想让生活伙伴休息，或工作员工已经空闲时',target:'#duplexViews [data-key="rest"]',route:'breakHub',label:'看看下班安排',image:'rest',help:'leisure',duration:'约 20 秒',flow:[['选择伙伴','生活伙伴可直接邀请'],['安排休息','点下班，选择已有活动'],['探索楼层','电梯切换不同的日常']]},
-  meeting:{name:'会议室 · 一起想办法',title:'拿不准时，请同事一起想',text:'主员工组织讨论，其他同事补充判断，最后由主员工给出取舍。适合方案有分歧、需要另一种视角时。',tip:'助手分工会自动呈现；跨平台复核要先启用项目，可能使用对应账号额度。',when:'例如：活动方案有了，想请同事检查遗漏',target:'#duplexMenu > summary',route:'meetings',label:'打开会议室',image:'meeting',help:'meeting',practice:true,duration:'约 40 秒',flow:[['主员工提问','“这份活动方案遗漏了什么？”'],['同事给意见','指出风险，补充另一种视角'],['主员工做取舍','写明采纳什么、为什么']],compare:[['助手分工','主员工带助手工作，自动在会议室呈现。'],['跨平台复核','在自动邀请中启用项目，再按任务需要邀请。']]},
-  handoff:{name:'任务交接 · 换人继续',title:'方向定了，把下一步交出去',text:'把已选材料和下一步要求交给另一位员工，让他接着做。适合换人执行、换模型，或接续较长的任务。',tip:'只交接你选中的文字；不会自动继承完整对话，也不会自动停止原任务。',when:'例如：方案已复核，让另一位员工整理执行清单',target:'footer [data-do="mail"]',route:'mail',label:'从交付中开始交接',help:'handoff',practice:true,duration:'约 1 分钟',flow:[['找到成果，选接手人','从档案室交接到目标对话'],['写要求，核对材料','“整理执行清单，保持预算不变。”'],['选择开工方式','立即开工，或备单等对方领取']],compare:[['会议室：一起判断','原主员工继续负责，吸收同事意见。'],['任务交接：换人继续','另一位员工拿到明确任务与所选材料。']]}
+  meeting:{name:'会议室 · 一起想办法',title:'拿不准时，请同事一起想',text:'主员工组织讨论，其他同事补充判断，最后由主员工给出取舍。适合方案有分歧、需要另一种视角时。',tip:'助手分工自动显示。跨平台复核需授权项目并明确提出请求，可能使用受邀账号额度。',when:'例如：活动方案有了，想请同事检查遗漏',target:'#duplexMenu > summary',route:'meetings',label:'打开会议室',image:'meeting',help:'meeting',practice:true,duration:'约 40 秒',flow:[['主员工提问','“这份活动方案遗漏了什么？”'],['同事给意见','指出风险，补充另一种视角'],['主员工做取舍','写明采纳什么、为什么']],compare:[['助手分工','主员工带助手工作，自动在会议室呈现。'],['跨平台复核','启用项目后，告诉主员工「请用霓虹工作室复核」。']]},
+  handoff:{name:'任务交接 · 换人继续',title:'方向定了，把下一步交出去',text:'把已选材料和下一步要求交给另一位员工，让他接着做。适合换人执行、换模型，或接续较长的任务。',tip:'只交接你选中的文字；不会自动继承完整对话，也不会自动停止原任务。',when:'例如：方案已复核，让另一位员工整理执行清单',target:'footer [data-do="mail"]',route:'mail',label:'从交付中开始交接',help:'handoff',practice:true,duration:'约 1 分钟',flow:[['找到成果，选接手人','从档案室交接到目标对话'],['写要求，核对材料','“整理执行清单，保持预算不变。”'],['选择开工方式','立即开工，或备单后复制领取指令']],compare:[['会议室：一起判断','原主员工继续负责，吸收同事意见。'],['任务交接：换人继续','另一位员工拿到明确任务与所选材料。']]}
  };
  const chapter=id=>chapters.find(c=>c.ids.includes(id));
  const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -228,7 +228,7 @@ window.StudioOnboarding=(()=>{
        ['#fileText','检查带给接手人的材料','这里是随附资料。读一遍，可以删掉无关文字，再交给同事。','接手人只会拿到这些材料，不会自动继承整段对话。'],
        ['#panel [data-do="handoffPut"]','准备好了，模拟投递一次','接手人、下一步和材料都已核对。点击「模拟投递」，把交接单放到对方桌上。','真实使用可选立即开工或备单；立即开工还需要确认。'],
        ['#handoffSlip [data-do="filesRoom"]','已送到桌上，接着看回执','点「查看回执」，确认这份交接单当前是什么状态。','待领取表示交接已备好，接手人还没有读取。'],
-       ['#panel [data-do="handoffClaim"]','让接手人领取这份任务','点「模拟领取」，看看回执从待领取变成已领取。','真实交接中，备单由接手对话领取；待领取单据可以撤回。'],
+       ['#panel [data-do="handoffClaim"]','让接手人领取这份任务','点「模拟领取」，看看回执从待领取变成已领取。','实际备单后，在目标对话粘贴领取指令。待领取的单据可以撤回。'],
        ['#panel .fileReceipts, #panel','交接已领取，下一步有了着落','你完成了“找到成果 → 选接手人 → 写要求 → 核对材料 → 投递 → 查回执”。','已领取不等于已经开工，仍要查看目标对话；原任务不会自动停止。']
      ][stage];
      return {stage,done,target:states[0],title:states[1],text:states[2],tip:states[3],advance:stage===3||stage===4}
@@ -247,7 +247,7 @@ window.StudioOnboarding=(()=>{
    <div class="learningWhen"><span>${advanced?'一个使用场景':'什么时候用'}</span><p>${esc(l.when)}</p></div>
    ${advanced?`<div class="learningAdvanced"><div class="learningScenario"><span>${active.id==='meeting'?'一起判断':'换人继续'}</span><strong>${active.id==='meeting'?'一份活动方案，听一听第二种判断':'把讨论结论，变成下一位的起点'}</strong></div>${flow}<div class="learningCompare">${l.compare.map(x=>`<div><strong>${esc(x[0])}</strong><p>${esc(x[1])}</p></div>`).join('')}</div></div>`:
    `<button type="button" class="learningPreview" data-onboard-image="${active.id}" aria-label="放大${esc(l.name)}示范截图"><img src="guide-${l.image}.png" alt="${esc(l.name)}的标注操作截图"><span>查看操作截图 ↗</span></button>${flow}`}
-   ${active.id==='meeting'?'<div class="learningSetup"><strong>在自己的项目里用起来</strong><p>① 按需设置高级连接器与平台　② 会议室 → 自动邀请 → 选择项目，保存参与范围　③ 保持工作室运行，识别主会话后，在同一会话发起新轮次。</p><small>已有任务监控无需这些设置；高级协作才需要项目授权。新识别的会话先建立基线。</small></div>':''}
+   ${active.id==='meeting'?'<div class="learningSetup"><strong>在自己的项目里用起来</strong><p>① 会议室 → 自动邀请，安装项目连接器　② 保存参与范围　③ 保持工作室运行，主会话被识别后，在下一轮说「请用霓虹工作室复核」。</p><small>已有任务监控无需这些设置；高级协作才需要项目授权。新识别的会话先建立基线。</small></div>':''}
    <p class="learningFootnote">${esc(l.tip)}</p></div>
    ${finished?`<div class="learningContinue"><span>✓ ${l.practice?'练习已完成':'已了解此项'}</span><button type="button" data-onboard-close>回到工作室 →</button></div>`:''}
    <footer class="learningActions"><div><button type="button" class="onboardPrimary" ${l.practice?`data-onboard-practice="${active.id}"`:`data-onboard-begin="${active.id}"`}>${l.practice?({delivery:'模拟查收成果',shop:'试买一份盆栽',expand:'试着扩建一次',meeting:'旁听一场示范',handoff:'试一次任务交接'})[active.id]:'带我找到入口'} <span>→</span></button><small>${l.practice?'使用示例任务，可随时退出':'在你的工作室中高亮位置'}</small></div><button type="button" class="learningSecondary" ${l.practice?`data-onboard-begin="${active.id}"`:`data-onboard-help="${l.help}"`}>${l.practice?'找到实际入口':'阅读详细说明'}</button>${advanced?`<button type="button" class="learningTextAction" data-onboard-help="${l.help}">完整说明 ↗</button>`:''}</footer></div></div>`
@@ -258,7 +258,7 @@ window.StudioOnboarding=(()=>{
    if(id==='connect')return {text:panel==='sourceDetail'?'这里显示本机任务的读取状态。已有 Agent 无需重新接入；回到原应用继续工作，主员工和助手会自动出现。':'选择你使用的 AI 平台，查看本机任务读取状态。打开工作室后会自动监控已有任务。',target:'#panel .panelTitle'};
    if(id==='meeting'){
      if(['sources','sourceDetail','sourceAdd'].includes(panel))return {text:'需要跨平台讨论时，在平台详情展开「高级操作」，检查讨论模型或插件。完成后回到会议室的「自动邀请」，为你的项目开启协作。',target:'#panel .panelTitle'};
-     if(panel==='invites')return {text:'选择项目，安装高级连接器并保存协作范围。保持工作室运行；主会话被识别后，在同一会话发起新轮次才可申请邀请。',tip:'先明确安装高级连接器，再选择本项目参与范围并保存授权；基础监控不需要这两步。',target:'#panel [data-do="installProjectConnector"]'};
+     if(panel==='invites')return {text:'选择项目，安装高级连接器并保存协作范围。保持工作室运行，主会话被识别后，在下一轮明确要求用工作室复核。',tip:'先明确安装高级连接器，再选择本项目参与范围并保存授权；基础监控不需要这两步。',target:'#panel [data-do="installProjectConnector"]'};
      return {text:'「会议动态」用来旁听分工和讨论。要让其他平台参与复核，点「自动邀请」，继续设置项目范围。',target:'#panel [data-do="invites"]'};
    }
    if(id==='handoff'){

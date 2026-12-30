@@ -59,3 +59,69 @@ for(const id of ['lofi','piano','drift']){
  console.log('PASS',id,Math.round(left.length/rate)+' seconds of continuous, unclipped stereo')
 }
 assert.equal(tags.size,3);
+
+// Album 1 + Album 2 catalogue, bundled M4A assets, native bridge roundtrip and Album 2 unlock UI.
+{
+ const album1Ids=['lofi','piano','drift','cafe','neon'];
+ const album2Ids=['rainy','harbor','arcade','onsen','dawn'];
+ const expectedIds=[...album1Ids,...album2Ids];
+ assert.equal(ambience.musicAlbums.length,2);
+ assert.deepEqual(ambience.musicTracks.map(t=>t.id),expectedIds);
+ for(const id of expectedIds){
+   const stat=fs.statSync(require('node:path').join(__dirname,'../Music/'+id+'.m4a'));
+   assert(stat.size>500_000,'Bundled M4A too small: '+id);
+ }
+ // Verify native bridge protocol & studioMusicEvent end handling in an isolated VM.
+ const posted=[],events=[];
+ const win={
+   addEventListener(){},
+   dispatchEvent(ev){events.push(ev.type)},
+   webkit:{messageHandlers:{office:{postMessage(m){posted.push(m)}}}}
+ };
+ const scope={window:win,document:{},Event:class{constructor(t){this.type=t}},Math,Object,Map,Set,Array,Promise,Number,JSON,setTimeout,clearTimeout,performance:{now:()=>0}};
+ vm.runInNewContext(fs.readFileSync(require.resolve('../Web/ambience'),'utf8'),scope);
+ const A=scope.window.Ambience;
+ // Idle stop/volume must not spam the native bridge before playback starts.
+ A.stop();
+ assert.equal(A.volume(.55),.55);
+ assert.equal(posted.length,0);
+ const playPromise=A.play('rainy',true);
+ const playMsg=JSON.parse(posted.at(-1).value);
+ assert.equal(playMsg.op,'play');assert.equal(playMsg.id,'rainy');assert.equal(playMsg.preview,true);assert.equal(playMsg.volume,.55);
+ assert.equal(A.playing,'rainy');
+ assert.equal(A.volume(.7),.7);
+ assert.deepEqual(JSON.parse(posted.at(-1).value),{op:'volume',volume:.7});
+ win.studioMusicEvent({playing:'rainy',preview:true,ok:true,ended:false,session:playMsg.session});
+ playPromise.then(ok=>{
+   assert.equal(ok,true);
+   win.studioMusicEvent({playing:'',preview:false,ok:true,ended:true,session:playMsg.session});
+   assert.equal(A.playing,'');
+ });
+ A.stop();
+ assert.equal(JSON.parse(posted.at(-1).value).op,'stop');
+ assert.equal(A.playing,'');
+ const beforeIdleStop=posted.length;
+ A.stop();
+ assert.equal(posted.length,beforeIdleStop);
+ // Verify LifeShop Album 1 -> Album 2 gating and full 10-track markup transitions.
+ const shopScope=vm.createContext({
+   window:{addEventListener(){}},document:{querySelectorAll:()=>[]},$:()=>null,Ambience:ambience,
+   loungeOpen:false,panel:'shop',shopTab:'music',sim:null,renderPanel(){},
+   btn:(a,l,k,c,d)=>`<button data-do="${a}" data-key="${k||''}" class="${c||''}"${d?' disabled':''}>${l}</button>`,
+   icon:()=>'',escapeText:s=>s
+ });
+ vm.runInContext(fs.readFileSync(require.resolve('../Web/lifeShop'),'utf8'),shopScope);
+ const Shop=shopScope.window.LifeShop;
+ Shop.open('music');
+ const partialHtml=Shop.markup({credits:500,life:{owned:['lofi','piano']}});
+ assert(partialHtml.includes('data-album="album1"')&&partialHtml.includes('data-album="album2"'));
+ assert(partialHtml.includes('已解锁 2 / 5')&&partialHtml.includes('需集齐专辑一 2 / 5'));
+ assert(partialHtml.includes('需先集齐专辑一')&&!partialHtml.includes('data-do="lifeBuy" data-key="rainy"'));
+ assert(expectedIds.every(id=>partialHtml.includes('data-id="'+id+'"')));
+ const unlocked2Html=Shop.markup({credits:500,life:{owned:album1Ids}});
+ assert(unlocked2Html.includes('✓ 已集齐 5 / 5')&&unlocked2Html.includes('unlockedBonus'));
+ assert(album2Ids.every(id=>unlocked2Html.includes('data-do="lifeBuy" data-key="'+id+'"')));
+ const all10Html=Shop.markup({credits:500,life:{owned:expectedIds}});
+ assert.equal(all10Html.match(/✓ 已集齐 5 \/ 5/g).length,2);
+ console.log('PASS Album 1 + Album 2 (10 M4A tracks), native studioMusic bridge and Album 2 unlock gating UI')
+}

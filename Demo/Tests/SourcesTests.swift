@@ -229,6 +229,83 @@ struct SourcesTests {
         precondition(idleNotes["deepseek"]=="已识别本机记录" && !idle.deepseek.configured)
         let afterIdle=try diskSnapshot()
         precondition(afterIdle==emptyStore)
+        // Codex can checkpoint and remove both WAL sidecars when it quits.
+        // Reads must still work without creating files. On reopen a committed
+        // change in the live WAL must immediately reach both native readers.
+        try codexRecord(codexMain,"",project)
+        sql(codexIndex,"ALTER TABLE threads ADD COLUMN name TEXT")
+        func writer() -> OpaquePointer? {
+            var db:OpaquePointer?
+            precondition(sqlite3_open(codexIndex.path,&db)==SQLITE_OK)
+            precondition(sqlite3_exec(db,"PRAGMA journal_mode=WAL; PRAGMA wal_autocheckpoint=0",nil,nil,nil)==SQLITE_OK)
+            var persist:Int32=0
+            precondition(sqlite3_file_control(db,"main",SQLITE_FCNTL_PERSIST_WAL,&persist)==SQLITE_OK)
+            return db
+        }
+        let firstWriter=writer()
+        precondition(sqlite3_close(firstWriter)==SQLITE_OK)
+        let reader=CodexReader(project:project.path,home:codex)
+        let transcript=TranscriptReader(project:project.path,home:codex)
+        func checkVisible(_ expected:Bool) throws {
+            let rows=try reader.snapshot()
+            precondition(rows.count==(expected ? 1:0))
+            let detail=try? transcript.read(id:codexMain,turn:codexMain+"-turn")
+            precondition((detail != nil)==expected)
+        }
+        let closed=try diskSnapshot()
+        precondition(!fm.fileExists(atPath:codexIndex.path+"-wal") && !fm.fileExists(atPath:codexIndex.path+"-shm"))
+        try checkVisible(true)
+        let afterClosedRead=try diskSnapshot()
+        precondition(afterClosedRead==closed)
+        let dormant=CodexIndex(home:codex)!
+        let reopened=writer()
+        precondition(sqlite3_exec(reopened,"UPDATE threads SET archived=1",nil,nil,nil)==SQLITE_OK)
+        precondition(!dormant.consistent)
+        try checkVisible(false)
+        precondition(sqlite3_exec(reopened,"UPDATE threads SET archived=0",nil,nil,nil)==SQLITE_OK)
+        try checkVisible(true)
+        precondition(sqlite3_close(reopened)==SQLITE_OK)
+        try checkVisible(true)
+        print("PASS Codex closed index, no sidecar creation, live WAL changes and second close")
+        // A partial read must neither spin up a process every poll nor keep
+        // a deleted task on the floor when the directory becomes empty.
+        let lastFile=deepseek.appendingPathComponent("sessions/session.v4.jsonl")
+        try Data().write(to:lastFile)
+        var polls=0
+        let partial=DeepSeek(directory:deepseek) { args in
+            precondition(args==["poll"])
+            polls+=1
+            let present=fm.fileExists(atPath:lastFile.path)
+            return ["rows":present ? [["id":"old"]]:[],"skipped":present ? 1:0]
+        }
+        for second in stride(from:0,through:28,by:2) {
+            let sample=try partial.snapshot(now:Double(second))
+            precondition(sample.count==1 && polls==1)
+        }
+        _=try partial.snapshot(now:30)
+        precondition(polls==2)
+        try fm.removeItem(at:lastFile)
+        let cleared=try partial.snapshot(now:32)
+        precondition(cleared.isEmpty && polls==3 && !partial.note.contains("部分记录"))
+        // Task monitoring is off. The login indicator uses only the status
+        // helper, and notices logout and login changes between refreshes.
+        var lookups=0
+        let account=DeepSeek(directory:deepseek) { args in
+            precondition(args==["status"])
+            lookups+=1
+            return ["deepseek":true]
+        }
+        let marker=deepseek.appendingPathComponent(".credentials.yaml")
+        precondition(!account.loginStatus(now:0) && lookups==0)
+        try Data().write(to:marker)
+        for second in stride(from:0,through:28,by:2) {
+            precondition(account.loginStatus(now:Double(second)) && lookups==1)
+        }
+        precondition(account.loginStatus(now:30) && lookups==2)
+        try fm.setAttributes([.modificationDate:Date(timeIntervalSince1970:1000)],ofItemAtPath:marker.path)
+        precondition(account.loginStatus(now:32) && lookups==3)
+        try fm.removeItem(at:marker)
+        precondition(!account.loginStatus(now:34) && lookups==3)
         print("PASS monitoring: four local providers, existing projects/helpers, idle, cold reopen, disconnected sources, reader failures, stable IDs and no writes/login/connectors")
     }
 }

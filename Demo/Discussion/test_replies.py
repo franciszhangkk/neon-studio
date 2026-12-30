@@ -116,6 +116,29 @@ class ReplyTests(unittest.TestCase):
                 replies._decode(raw)
         self.assertFalse(self.ack.exists())
 
+    def test_reply_and_replacement_with_payload_first(self):
+        # JSON object key order is arbitrary. The event marker can occur
+        # after a long answer or a new question rather than in the prefix.
+        def append(**payload):
+            with self.path.open('a') as stream:
+                print(json.dumps(dict(type='event_msg', payload=payload), sort_keys=True), file=stream)
+
+        for attrs in (dict(turn_id=self.turn), {}, dict(turn_id=None)):
+            self.question()
+            append(type='user_message', message='x'*300000, **attrs)
+            self.assertIsNone(replies._latest(self.thread, self.turn, self.path))
+        self.question()
+        append(type='user_message', message='x'*(5*1024*1024), turn_id=self.turn)
+        self.assertIsNone(replies._latest(self.thread, self.turn, self.path))
+        self.question()
+        append(type='user_message', message='x'*300000, turn_id='previous')
+        self.assertEqual(replies._latest(self.thread, self.turn, self.path), self.item)
+        append(type='item_completed', turn_id=self.turn, item=dict(
+            type='AgentMessage', delivery='async', id='next', questions=[dict(title='x'*500)]))
+        self.assertEqual(replies._latest(self.thread, self.turn, self.path), 'next')
+        self.assertEqual(self.accept()['status'], 'stale')
+        self.assertFalse(self.ack.exists())
+
     def test_private_path_and_cleanup(self):
         replies.ROOT.chmod(0o755)
         with self.assertRaises(ValueError):
@@ -204,6 +227,57 @@ class ReplyTests(unittest.TestCase):
         self.assertEqual(launch(), b'stale')
         self.assertEqual(Path.cwd(), cwd)
         self.assertEqual(list(replies.ROOT.iterdir()), [self.ack])
+
+    def test_exit_during_wait_ends_receiver_without_waiting_for_user_timeout(self):
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as probe:
+            try:
+                replies._address(probe.bind, self.home / 'probe')
+            except PermissionError:
+                self.skipTest('local AF_UNIX bind blocked in this sandbox')
+        checks=[]
+        def online():
+            checks.append(self.address.is_socket())
+            return len(checks)==1
+        start=time.monotonic()
+        with patch.object(replies,'_latest',wraps=replies._latest) as latest:
+            result=json.loads(replies.receive(self.thread,self.turn,self.path,
+                                              lambda:None,timeout=5,online=online))
+        self.assertEqual(result,dict(status='unavailable'))
+        self.assertLess(time.monotonic()-start,2)
+        self.assertEqual(checks,[True,True])
+        self.assertLessEqual(latest.call_count,2)
+        self.assertFalse(self.address.exists())
+        self.assertFalse(self.ack.exists())
+
+    def test_active_wait_stops_when_codex_supersedes_the_question(self):
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as probe:
+            try:
+                replies._address(probe.bind, self.home / 'probe')
+            except PermissionError:
+                self.skipTest('local AF_UNIX bind blocked in this sandbox')
+        for action in ('user_message', 'replacement', 'turn_aborted'):
+            with self.subTest(action=action):
+                self.event('task_started')
+                self.question()
+                checks = []
+
+                def online():
+                    checks.append(self.address.is_socket())
+                    if len(checks) == 2:
+                        if action == 'replacement':
+                            self.question(id='next')
+                        elif action == 'user_message':
+                            self.event(action, turn_id=None)
+                        else:
+                            self.event(action)
+                    return len(checks) <= 2
+
+                result = json.loads(replies.receive(self.thread, self.turn, self.path,
+                                                    lambda: None, timeout=5, online=online))
+                self.assertEqual(result, dict(status='stale'))
+                self.assertEqual(checks, [True, True])
+                self.assertFalse(self.address.exists())
+                self.assertFalse(self.ack.exists())
 
 
 if __name__ == '__main__':

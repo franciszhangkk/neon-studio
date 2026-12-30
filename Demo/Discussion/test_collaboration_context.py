@@ -22,7 +22,7 @@ class ContextTests(unittest.TestCase):
         for update in (patch.object(setup_project,'ROOT',self.cooperation),patch.object(policy,'ROOT',self.home/'Policies')):
             update.start();self.addCleanup(update.stop)
         self.manifest=self.cooperation/(setup_project.project_id(self.project)+'.json')
-        self.manifest.write_text(json.dumps(dict(project=str(self.project),connectorVersion=2,
+        self.manifest.write_text(json.dumps(dict(project=str(self.project),connectorVersion=setup_project.CONNECTOR_VERSION,
             installed=True,enabled=False,registration='e'*32)))
         self.configure()
         self.packet=dict(protocol=1,epoch=str(uuid.uuid4()),requestId=str(uuid.uuid4()),
@@ -86,13 +86,20 @@ class ContextTests(unittest.TestCase):
             with self.subTest(field=field):self.reject(name='ask_colleague',args=dict(args,**{field:value}))
         self.reject(name='ask_colleague',args=dict(args,retry=True))
         self.assertEqual(self.check(name='end_discussion',args=dict(conclusion=' 保留结论 '))['conclusion'],'保留结论')
-        for conclusion in ('','x'*801,'@handoff '+'a'*32,'@grade choice|依据',None):
+        for conclusion in ('','x'*801,'@handoff '+'a'*32,'@grade choice|依据','@inbox',' @inbox bad ',None):
             self.reject(name='end_discussion',args=dict(conclusion=conclusion))
 
     def test_policy_revocation_or_legacy_registration_cannot_authorize(self):
         self.configure(enabled=False,expected_revision=1);self.reject()
         self.configure(expected_revision=2)
         self.manifest.write_text(json.dumps(dict(project=str(self.project),enabled=True)));self.reject()
+
+    def test_parked_or_conflicted_registration_cannot_reach_ipc(self):
+        valid=json.loads(self.manifest.read_text())
+        for extra in (dict(parkedConnector={}),dict(connectorError='edited')):
+            self.manifest.write_text(json.dumps(dict(valid,**extra)))
+            self.reject()
+            self.reject(name='end_discussion',args=dict(conclusion='保存'))
 
     def test_answer_validation_is_exact_and_does_not_read_project_policy(self):
         with patch.object(policy,'require_allowed',side_effect=AssertionError('not project authority')):

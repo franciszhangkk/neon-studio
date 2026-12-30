@@ -189,6 +189,34 @@ struct ReaderTests {
         try append(main, event("p9", 52, "item_completed", item:"CommandExecution"))
         try check("working", count: 1)
 
+        // Legacy user messages can arrive with or without the turn field.
+        // Check both incremental reads and reopening Studio on the same file.
+        func legacy(_ turn:String?=nil, thread:String?=nil) throws -> String {
+            var p:[String:Any]=["type":"user_message","message":String(repeating:"secret",count:128)]
+            p["turn_id"]=turn
+            p["thread_id"]=thread
+            let value:[String:Any]=["type":"event_msg","timestamp":"2026-11-01T00:00:52.000Z","payload":p]
+            return String(decoding:try JSONSerialization.data(withJSONObject:value,options:.sortedKeys),as:UTF8.self)+"\n"
+        }
+        for turn:String? in ["p9",nil] {
+            try append(main,message(52,question,turn:"p9")+legacy("p8")+legacy(thread:cid))
+            _ = try checkInput(reader)
+            try append(main,legacy(turn))
+            try check("working",count:1)
+            let replayed=try CodexReader(project:project,home:work).snapshot()[0]
+            precondition(replayed["state"] as? String=="working" && replayed["questionID"]==nil)
+        }
+        try append(main,message(52,question,turn:"p9")+event("p9",52,"request_permissions")+legacy())
+        let preserved=try reader.snapshot()[0]
+        precondition(preserved["waitingKind"] as? String=="approval")
+        try append(main,event("p9",52,"item_completed",item:"CommandExecution"))
+        try check("working",count:1)
+        // A new blocking question supersedes the previous async card.
+        try append(main,message(52,question,turn:"p9")+event("p9",52,"request_user_input"))
+        _ = try checkInput(reader)
+        try append(main,event("p9",52,"item_completed",item:"CommandExecution"))
+        try check("working",count:1)
+
         // Desktop app access can wait on an MCP elicitation with no
         // exec_approval_request. The call itself is already marked completed.
         func response(_ call:String, _ code:String? = nil, namespace:String="mcp__cua_repl",

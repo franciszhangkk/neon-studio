@@ -238,6 +238,22 @@ class DispatchTests(unittest.TestCase):
         self.refused()
         self.assertFalse(self.server.sent)
 
+    def test_long_followup_is_busy_until_its_own_completion(self):
+        def append(kind,turn,field):
+            with self.log.open('a') as stream:
+                payload=dict(type=kind,turn_id=turn,thread_id=self.thread)
+                payload[field]='x'*150000
+                print(json.dumps(dict(type='event_msg',payload=payload),sort_keys=True),file=stream)
+        turn=uid()
+        append('user_message',turn,'message')
+        with self.assertRaises(worker.Refused):
+            worker.idle_turn(self.thread,self.expected,self.project)
+        self.event('task_started',turn)
+        append('task_complete',turn,'last_agent_message')
+        worker.idle_turn(self.thread,turn,self.project)
+        with self.assertRaises(worker.Refused):
+            worker.idle_turn(self.thread,self.expected,self.project)
+
     def test_later_busy_event_invalidates_idle_snapshot(self):
         for kind in ['task_started','user_message','request_user_input','request_permissions','task_complete']:
             with self.subTest(kind=kind):

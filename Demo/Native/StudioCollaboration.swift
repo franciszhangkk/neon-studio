@@ -33,6 +33,10 @@ final class StudioCollaboration {
         self.root=root;self.cindyGuest=cindyGuest
         socket.handler={ [weak self] in self?.handle($0) ?? ["ok":false,"error":"工作室已退出。"] }
     }
+    var isRunning:Bool {
+        lock.lock();defer{lock.unlock()}
+        return running
+    }
     var status:WorkRow {
         lock.lock();defer{lock.unlock()}
         return ["runtimeRunning":running,"runtimeMessage":message,

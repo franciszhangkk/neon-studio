@@ -1,6 +1,7 @@
 """Run the packaged Cindy plugin against the real local dispatcher and a fake project."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import sqlite3
 import subprocess
@@ -72,6 +73,10 @@ class CindyInitiator(unittest.TestCase):
         owner = hashlib.sha256(b'fake').hexdigest()[:20]
         self.mail = owners / owner / 'ghost-fs' / '_ns__local__studio-discussion'
         self.mail.mkdir(parents=True)
+        self.epoch = 'c' * 32
+        self.apply(patch.dict(os.environ, NEON_CINDY_LISTENER=self.epoch))
+        self.listener = self.mail / 'studio-listener.json'
+        self.listener.write_text(json.dumps(dict(version=1, epoch=self.epoch, at=time.time())))
         self.apply(patch.object(setup_project, 'ROOT', home / 'enrollment'))
         self.apply(patch.object(project_registry, 'ROOT', home / 'Projects'))
         self.apply(patch.multiple(discuss, CINDY=owners, STORE=home / 'discussions'))
@@ -81,6 +86,7 @@ class CindyInitiator(unittest.TestCase):
         self.codex = self.apply(patch.object(discuss.codex_guest, 'ask', return_value='Codex mock'))
         self.gemini = self.apply(patch.object(discuss.gemini, 'ask', return_value='Gemini mock'))
         self.apply(patch.object(discuss, 'cindy_ask', side_effect=AssertionError('self invitation')))
+        self.live = self.apply(patch.object(collaboration_client, 'active_instance', return_value=(1,2)))
         self.relay = self.apply(patch.object(collaboration_client, 'request', side_effect=self.answer))
         self.db = sqlite3.connect(home / 'cindy-fake.db')
         self.addCleanup(self.db.close)
@@ -131,6 +137,70 @@ class CindyInitiator(unittest.TestCase):
                 if host.poll() is None:
                     host.terminate()
 
+    def test_offline_and_expired_listener_do_not_post(self):
+        self.listener.unlink()
+        with patch.object(cindy_host, 'process'):
+            for marker in (None, dict(version=1, epoch=self.epoch, at=time.time()-7)):
+                if marker is not None:
+                    self.listener.write_text(json.dumps(marker))
+                replies = self.call(['discussion_status', {}], ask('codex'),
+                                    ['end_discussion', dict(conclusion='@inbox')])
+                self.assertEqual([r['errorCode'] for r in replies], ['UNAVAILABLE']*3)
+                self.assertFalse((self.mail / 'outgoing.json').exists())
+        self.relay.assert_not_called()
+
+    def test_explicit_status_forwards_review_features(self):
+        setup_project.configure('install', self.project)
+        args = dict(features='choice', reason='两个方案各有利弊')
+        result, = self.call(['discussion_status', args])
+        self.assertTrue(result['ok'], result)
+        self.relay.assert_called_once_with('discussion_status', args, project=self.project,
+                                           host='cindy', thread='test-session', turn='test-turn')
+
+    def test_new_listener_rejects_prior_epoch_in_flight(self):
+        setup_project.configure('install', self.project)
+        self.db.commit()
+        heartbeat = dict(version=1, at=time.time(), initiator=True, listenerRequired=True)
+        discuss.write(self.mail / 'heartbeat.json', heartbeat)
+        old = dict(id='1'*32, session='test-session', kind='chat', project=str(self.project),
+                   expires=time.time()+10, listenerEpoch=self.epoch,
+                   name='end_discussion', args=dict(conclusion='@inbox'))
+        discuss.write(self.mail / 'outgoing.json', old)
+        # Simulate a restart after the original client wrote its mailbox.
+        new_epoch = 'd' * 32
+        discuss.write(self.listener, dict(version=1, epoch=new_epoch, at=time.time()))
+        with patch.dict(os.environ, NEON_CINDY_LISTENER=new_epoch), \
+             patch.object(cindy_host, 'current_turn') as turn, \
+             patch.object(discuss, 'receive_handoff') as pickup:
+            cindy_host.process()
+            response = discuss.read(self.mail / 'incoming.json')
+            self.assertEqual(response, dict(id=old['id'], error=True, text=collaboration_client.UNAVAILABLE))
+            self.assertEqual(discuss.read(self.mail / 'outgoing.json'), old)
+            turn.assert_not_called()
+            pickup.assert_not_called()
+            self.relay.assert_not_called()
+
+    def test_no_legacy_calls_enter_the_new_session(self):
+        setup_project.configure('install', self.project)
+        self.db.commit()
+        job = dict(id='2'*32, session='test-session', kind='chat', project=str(self.project),
+                   expires=time.time()+10, name='discussion_status', args={})
+        discuss.write(self.mail / 'outgoing.json', job)
+        heartbeat = dict(version=1, at=time.time(), initiator=True)
+        discuss.write(self.mail / 'heartbeat.json', dict(heartbeat, listenerRequired=True))
+        cindy_host.process()
+        self.relay.assert_not_called()
+        self.assertFalse((self.mail / 'incoming.json').exists())
+        # Old bridges get a short upgrade notice, never a real turn lookup.
+        discuss.write(self.mail / 'heartbeat.json', heartbeat)
+        with patch.object(cindy_host,'current_turn') as turn:
+            cindy_host.process()
+            turn.assert_not_called()
+        self.relay.assert_not_called()
+        answer=discuss.read(self.mail / 'incoming.json')
+        self.assertTrue(answer['error'])
+        self.assertIn('更新',answer['text'])
+
     def test_team_discussion(self):
         setup_project.configure('install', self.project)
         results = self.call(['end_discussion',dict(conclusion='@grade impact,coupled|线上流程和回滚方案互相制约')], ask('codex'), ask('gemini'),
@@ -167,6 +237,16 @@ class CindyInitiator(unittest.TestCase):
         self.relay.side_effect = RuntimeError(collaboration_client.UNAVAILABLE)
         self.assertEqual(self.denied(), collaboration_client.UNAVAILABLE)
         self.relay.assert_called_once()
+
+    def test_stopped_app_does_not_open_mail_or_begin_a_turn(self):
+        self.live.return_value=None
+        with patch.object(discuss,'cindy_connection') as connection, patch.object(cindy_host,'current_turn') as turn:
+            cindy_host.process()
+            with self.assertRaisesRegex(RuntimeError,'工作室协作服务不可用'):
+                cindy_host.dispatch(self.mail,dict(name='end_discussion',args=dict(conclusion='@inbox')))
+            connection.assert_not_called()
+            turn.assert_not_called()
+            self.relay.assert_not_called()
 
     def test_active_subagent(self):
         setup_project.configure('install', self.project)
